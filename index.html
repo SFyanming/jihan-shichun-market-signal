@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>极寒识春系统</title>
+<style>
+  :root{
+    --red:#e23a0e; --orange:#ff6a00; --cream:#fff7ee; --ink:#2b1a12;
+    --muted:#7a6a60; --line:#f0e0d3; --ice:#3b7ea1; --gold:#ffd479;
+    --hero-ice:.40; --hero-spring:.30; --hero-warm:.36;
+  }
+  /* 温度越高，寒意越重：暖色退场、冰蓝加重；不改判定，只改观感 */
+  body[data-tier="COOL"]{--hero-ice:.52;--hero-spring:.26;--hero-warm:.30}
+  body[data-tier="COLD"]{--hero-ice:.64;--hero-spring:.20;--hero-warm:.23}
+  body[data-tier="FREEZE"]{--hero-ice:.78;--hero-spring:.14;--hero-warm:.16}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:linear-gradient(180deg,#eaf5fb 0%,#fff7ee 240px,#fff7ee 100%);
+       color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       padding:0 0 40px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 14px}
+
+  /* Hero：雪霁宝石蓝 · 极寒识春（深钴蓝 + 冰球藏K线 + 大瓣真飘雪 + 金标题）；纯 CSS + 内联 SVG，不依赖外链 */
+  .hero{position:relative;overflow:hidden;color:#eaf4fc;
+        background:
+          radial-gradient(560px 380px at 16% 0%,rgba(255,206,120,calc(var(--hero-warm)*.20)) 0%,rgba(255,206,120,0) 58%),
+          radial-gradient(760px 420px at 88% 4%,rgba(130,185,245,calc(.28 + var(--hero-ice)*.20)) 0%,rgba(130,185,245,0) 64%),
+          radial-gradient(620px 360px at 50% 116%,rgba(120,190,255,calc(.10 + var(--hero-spring)*.14)) 0%,rgba(120,190,255,0) 62%),
+          linear-gradient(160deg,#1b3a74 0%,#25539e 48%,#3166b5 100%);
+        border-bottom:2px solid rgba(160,200,250,.4);
+        padding:56px 0 76px;margin-bottom:16px}
+  /* 飘落雪花：大瓣六臂两层枝杈，单层视差无缝循环；系统"减弱动态效果"时自动停 */
+  .snowfall{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;
+            animation:snowSway 9s ease-in-out infinite alternate}
+  .snowfall::before,.snowfall::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 400px);
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='400' viewBox='0 0 520 400'%3E%3Cg transform='translate(130 118)' opacity='0.48'%3E%3Cg fill='none' stroke='%23eaf4ff' stroke-width='1.7' stroke-linecap='round'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0L0 -62'/%3E%3Cpath d='M0 -26L19 -45M0 -26L-19 -45'/%3E%3Cpath d='M0 -45L14 -58M0 -45L-14 -58'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0L0 -62'/%3E%3Cpath d='M0 -26L19 -45M0 -26L-19 -45'/%3E%3Cpath d='M0 -45L14 -58M0 -45L-14 -58'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0L0 -62'/%3E%3Cpath d='M0 -26L19 -45M0 -26L-19 -45'/%3E%3Cpath d='M0 -45L14 -58M0 -45L-14 -58'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0L0 -62'/%3E%3Cpath d='M0 -26L19 -45M0 -26L-19 -45'/%3E%3Cpath d='M0 -45L14 -58M0 -45L-14 -58'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0L0 -62'/%3E%3Cpath d='M0 -26L19 -45M0 -26L-19 -45'/%3E%3Cpath d='M0 -45L14 -58M0 -45L-14 -58'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0L0 -62'/%3E%3Cpath d='M0 -26L19 -45M0 -26L-19 -45'/%3E%3Cpath d='M0 -45L14 -58M0 -45L-14 -58'/%3E%3C/g%3E%3C/g%3E%3Ccircle r='4.6' fill='%23eaf4ff'/%3E%3C/g%3E%3Cg transform='translate(400 300)' opacity='0.34'%3E%3Cg fill='none' stroke='%23eaf4ff' stroke-width='1.7' stroke-linecap='round'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0L0 -42'/%3E%3Cpath d='M0 -18L13 -30M0 -18L-13 -30'/%3E%3Cpath d='M0 -30L9 -39M0 -30L-9 -39'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0L0 -42'/%3E%3Cpath d='M0 -18L13 -30M0 -18L-13 -30'/%3E%3Cpath d='M0 -30L9 -39M0 -30L-9 -39'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0L0 -42'/%3E%3Cpath d='M0 -18L13 -30M0 -18L-13 -30'/%3E%3Cpath d='M0 -30L9 -39M0 -30L-9 -39'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0L0 -42'/%3E%3Cpath d='M0 -18L13 -30M0 -18L-13 -30'/%3E%3Cpath d='M0 -30L9 -39M0 -30L-9 -39'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0L0 -42'/%3E%3Cpath d='M0 -18L13 -30M0 -18L-13 -30'/%3E%3Cpath d='M0 -30L9 -39M0 -30L-9 -39'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0L0 -42'/%3E%3Cpath d='M0 -18L13 -30M0 -18L-13 -30'/%3E%3Cpath d='M0 -30L9 -39M0 -30L-9 -39'/%3E%3C/g%3E%3C/g%3E%3Ccircle r='3.1' fill='%23eaf4ff'/%3E%3C/g%3E%3C/svg%3E") repeat left top/520px 400px;
+    animation:snowFall 14s linear infinite;opacity:1}
+  .snowfall::after{display:none}
+  @keyframes snowFall{from{transform:translate3d(0,-400px,0)}to{transform:translate3d(0,0,0)}}
+  @keyframes snowSway{from{transform:translate3d(-8px,0,0)}to{transform:translate3d(8px,0,0)}}
+  @media (prefers-reduced-motion:reduce){.snowfall,.snowfall::before,.snowfall::after{animation:none}}
+  @keyframes snowFall{from{transform:translate3d(0,-400px,0)}to{transform:translate3d(0,0,0)}}
+  @keyframes snowSway{from{transform:translate3d(-8px,0,0)}to{transform:translate3d(8px,0,0)}}
+  @media (prefers-reduced-motion:reduce){.snowfall,.snowfall::before,.snowfall::after{animation:none}}
+  .hero>.wrap{position:relative;z-index:2;min-height:252px;padding-left:322px}
+  .ring{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+        width:640px;height:110px;border-radius:50%;z-index:1;
+        border:1.5px solid rgba(185,215,255,.4);box-shadow:0 0 20px rgba(150,190,250,.18),inset 0 0 26px rgba(150,190,250,.18);filter:blur(.3px);
+        pointer-events:none}
+  .ring::before{content:"";position:absolute;inset:14px 40px;border-radius:50%;
+        border:1px solid rgba(185,215,255,.4);opacity:.45}
+  .orb{position:absolute;left:14px;top:34px;width:212px;height:212px;z-index:3}
+  .orb::before{content:"";position:absolute;inset:-46px;border-radius:50%;
+        background:radial-gradient(circle,rgba(150,200,255,.32) 0%,transparent 62%)}
+  .orb-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+        background:radial-gradient(circle at 32% 26%,#e8f4ff 0%,#a4cbef 38%,#4a83b8 68%,#204064 92%);
+        box-shadow:inset -20px -26px 56px rgba(2,10,24,.62), inset 10px 14px 34px rgba(220,240,255,.5),
+                   0 0 0 1.5px rgba(200,230,255,.65), 0 0 42px rgba(140,195,250,.55)}
+  .orb-face i{position:absolute;border-radius:46% 54% 52% 48%;filter:blur(1.5px)}
+  .orb-face i.p1{left:16%;top:20%;width:34%;height:26%;background:rgba(248,252,255,.85);transform:rotate(-14deg)}
+  .orb-face i.p2{left:46%;top:44%;width:30%;height:22%;background:rgba(248,252,255,.85);opacity:.75;transform:rotate(10deg)}
+  .orb-face i.p3{left:22%;top:60%;width:22%;height:16%;background:rgba(248,252,255,.85);opacity:.6;transform:rotate(4deg)}
+  .orb-face::after{content:"";position:absolute;inset:0;border-radius:50%;
+        background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.30) 0%,transparent 34%)}
+  .orb-art{position:absolute;inset:0;z-index:2;pointer-events:none;
+        filter:drop-shadow(0 0 9px rgba(255,150,90,.32))}
+  .orb-art svg{position:absolute;left:0;top:0;width:212px;height:212px;overflow:visible}
+  .hbadge{position:absolute;right:14px;top:-40px;font-size:11px;letter-spacing:2px;color:#c8dcf2;
+        border:1px solid rgba(180,210,250,.45);border-radius:999px;padding:3px 12px;background:rgba(255,255,255,.05)}
+  h1{font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+     font-weight:900;font-size:46px;line-height:1.16;letter-spacing:7px;margin:2px 0 8px;
+     background:linear-gradient(180deg,#ffeec0 18%,#ecc25e 82%);
+     -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+     filter:drop-shadow(0 4px 14px rgba(255,210,120,.35))}
+  h1::after{content:"";display:block;width:88px;height:4px;border-radius:4px;margin-top:10px;
+     background:linear-gradient(90deg,#e8a23c,#4a8fbb 85%)}
+  .slogan{font-size:18px;color:#d8e8fa;font-weight:700;margin:0 0 12px;letter-spacing:2px}
+  .flow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+  .flow span{background:rgba(255,255,255,.07);border:1px solid rgba(165,205,245,.45);color:#dbe9fa;
+             border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+  .flow i{color:#ecc25e;font-style:normal;margin:0 2px}
+  .tiers{font-size:13px;color:#9db8d8;margin:0 0 14px}
+  .tiers b{color:#ffe3a2;font-weight:800}
+  .meta{font-size:12px;color:#9db8d8;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .meta-card{display:flex;align-items:center;gap:10px;width:100%;max-width:540px;
+             background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;
+             padding:9px 11px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+             box-shadow:0 0 14px rgba(180,220,250,.12), inset 0 1px 0 rgba(255,255,255,.14)}
+  .meta-ico{width:34px;height:34px;flex:none;border-radius:10px;
+            background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);
+            display:flex;align-items:center;justify-content:center}
+  .meta-ico svg{width:19px;height:19px}
+  .meta-main{flex:1;min-width:0}
+  .meta-label{font-size:11px;font-weight:700;color:#9db8d8;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .meta-tag{font-size:10px;color:#ffe09a;background:rgba(75,60,14,.4);border:1px solid rgba(240,200,110,.6);border-radius:6px;padding:0 6px}
+  .meta-time{font:700 15px/1.35 ui-monospace,Menlo,monospace;color:#eaf4fc;letter-spacing:.3px}
+  .meta-age{font-size:11px;font-weight:700;text-align:right;white-space:nowrap;display:flex;align-items:center;gap:5px}
+  .meta-age i{width:7px;height:7px;border-radius:50%;background:#35d08a;
+              box-shadow:0 0 0 0 rgba(53,208,138,.6);animation:pulse 2s infinite}
+  .meta-age.fresh{color:#7de0a8}.meta-age.stale{color:#ffc46b}.meta-age.old{color:#b9c4d6}
+  .meta-age.stale i{background:#ffb84d;animation:none;box-shadow:none}
+  .meta-age.old i{background:#b0a290;animation:none;box-shadow:none}
+  .meta-refresh{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.24);
+                background:rgba(255,255,255,.10);color:#eaf4fc;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .meta-refresh svg{width:15px;height:15px}
+  .meta-refresh.spin svg{animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* 档位联动：越冷越深（纯展示氛围，不参与判定） */
+  body[data-tier="COOL"] .hero{background:
+          radial-gradient(560px 380px at 16% 0%,rgba(255,206,120,calc(var(--hero-warm)*.20)) 0%,rgba(255,206,120,0) 58%),
+          radial-gradient(760px 420px at 88% 4%,rgba(130,185,245,calc(.28 + var(--hero-ice)*.20)) 0%,rgba(130,185,245,0) 64%),
+          radial-gradient(620px 360px at 50% 116%,rgba(120,190,255,calc(.10 + var(--hero-spring)*.14)) 0%,rgba(120,190,255,0) 62%),
+          linear-gradient(160deg,#14306a 0%,#1e478e 48%,#2a58a8 100%)}
+  body[data-tier="COLD"] .hero{background:
+          radial-gradient(560px 380px at 16% 0%,rgba(255,206,120,calc(var(--hero-warm)*.18)) 0%,rgba(255,206,120,0) 58%),
+          radial-gradient(760px 420px at 88% 4%,rgba(130,185,245,calc(.26 + var(--hero-ice)*.20)) 0%,rgba(130,185,245,0) 64%),
+          radial-gradient(620px 360px at 50% 116%,rgba(120,190,255,calc(.08 + var(--hero-spring)*.14)) 0%,rgba(120,190,255,0) 62%),
+          linear-gradient(160deg,#0f2456 0%,#17376f 48%,#204a92 100%)}
+  body[data-tier="FREEZE"] .hero{background:
+          radial-gradient(560px 380px at 16% 0%,rgba(255,206,120,calc(var(--hero-warm)*.16)) 0%,rgba(255,206,120,0) 58%),
+          radial-gradient(760px 420px at 88% 4%,rgba(130,185,245,calc(.24 + var(--hero-ice)*.20)) 0%,rgba(130,185,245,0) 64%),
+          radial-gradient(620px 360px at 50% 116%,rgba(120,190,255,calc(.06 + var(--hero-spring)*.14)) 0%,rgba(120,190,255,0) 62%),
+          linear-gradient(160deg,#08163a 0%,#12326e 46%,#1c4f9c 100%)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,158,99,.55)}70%{box-shadow:0 0 0 8px rgba(46,158,99,0)}100%{box-shadow:0 0 0 0 rgba(46,158,99,0)}}
+  @media(max-width:560px){
+    h1{font-size:33px;letter-spacing:4px}
+    .hero{padding:36px 0 60px}
+    .hero>.wrap{padding-left:14px;min-height:0}
+    .orb{position:relative;left:0;top:0;width:150px;height:150px;margin:0 auto}
+    .orb::before{inset:-30px}
+    .orb-art svg{width:150px;height:150px}
+    .ring{width:86%;height:70px;bottom:10px}
+    .hbadge{display:none}
+  }
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;
+        padding:16px;margin-bottom:14px;box-shadow:0 3px 14px rgba(180,90,40,.06)}
+  .card h2{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
+  .card .sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+  .step{display:inline-block;background:var(--red);color:#fff;border-radius:8px;
+        font-size:13px;font-weight:700;padding:3px 9px;margin-right:8px;vertical-align:2px}
+
+  .banner{display:none;border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:15px;font-weight:600}
+  .banner.bad{background:#fff0ec;border:2px solid var(--red);color:#8e1f06}
+  .banner.warn{background:#fff6e2;border:2px solid #f0a020;color:#8a5a00}
+
+  /* 结论卡（浅色版）：白卡 + 档位色顶条；档位越高越冷，顶条越冰蓝 */
+  .verdict{border-radius:16px;padding:20px 18px;color:#3f3630;margin-bottom:14px;background:#fffdf9;
+           border:1px solid var(--line);border-top:4px solid var(--red);box-shadow:0 2px 10px rgba(43,26,18,.06)}
+  .verdict.good{border-top-color:#e23a0e}
+  .verdict.wait{border-top-color:#e07a1c}
+  .verdict.warn{border-top-color:#7d1608}
+  .verdict.hold{border-top-color:#a9825f}
+  .verdict.tier-WARM{border-top-color:#df8728}
+  .verdict.tier-COOL{border-top-color:#3e9c8f}
+  .verdict.tier-COLD{border-top-color:#2b7c9b}
+  .verdict.tier-FREEZE{border-top-color:#1c4f9c}
+  .v-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .v-tier{font-size:26px;font-weight:800;color:#a8240a;letter-spacing:2px;line-height:1.3}
+  .verdict.tier-WARM .v-tier{color:#b45e0e}
+  .verdict.tier-COOL .v-tier{color:#1f7a6e}
+  .verdict.tier-COLD .v-tier{color:#175a7d}
+  .verdict.tier-FREEZE .v-tier{color:#14417a}
+  .v-score{font-size:12.5px;color:#8a7566;text-align:right;letter-spacing:.5px}
+  .v-score b{display:block;font-size:clamp(25px,4.2vw,35px);line-height:1.12;color:#173a5e;
+             white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:0}
+  .v-h2{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;color:#2b1a12;margin:0 0 12px}
+  .v-h2 .step{flex:none;white-space:nowrap}
+  .v-head{font-size:22px;font-weight:800;margin:12px 0 10px;line-height:1.45;color:#2b1a12}
+  .v-action{font-size:16px;font-weight:600;background:#fff7f0;border-left:4px solid var(--gold);color:#5a463b;
+            border-radius:8px 10px 10px 8px;padding:10px 12px;margin:0 0 12px}
+  .v-notes{display:grid;gap:8px;background:#faf6ef;border:1px solid #f0e4d4;
+           border-radius:12px;padding:11px 12px}
+  .v-note{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.75;color:#5a463b}
+  .vlabel{flex:none;min-width:62px;text-align:center;font-size:11.5px;font-weight:800;line-height:1.6;
+          color:#8a5a00;background:#fff1d8;border-radius:6px;padding:2px 7px}
+  .vtext{flex:1;min-width:0}
+  @media(max-width:560px){.v-note{flex-direction:column;gap:2px}.vlabel{align-self:flex-start}}
+
+  /* 横式寒暑表（浅底版）：左端球泡 + 玻璃管 + 冰蓝寒柱 + 指针 + 温度刻度 */
+  .thermo{margin:20px 0 6px}
+  .thermo-scale{position:relative;display:flex;align-items:center;height:30px}
+  .bulb{position:absolute;left:0;top:50%;transform:translateY(-50%);
+        width:28px;height:28px;border-radius:50%;z-index:2;
+        background:radial-gradient(circle at 34% 30%,#8ecdf0,#185fa5 78%);
+        border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(23,58,94,.30)}
+  .tube{position:relative;flex:1;height:20px;border-radius:999px;margin-left:16px;
+        background:#f1e8db;border:1px solid #e2d4c0}
+  .tube::before{content:"";position:absolute;inset:0;border-radius:999px;opacity:.6;
+        background:linear-gradient(90deg,#ffd9a8 0%,#ffcf95 22%,#c9e4f4 46%,#84c2e6 68%,#2f7fb5 100%)}
+  .mercury{position:absolute;left:0;top:0;bottom:0;max-width:100%;border-radius:999px;
+        background:linear-gradient(90deg,rgba(140,205,238,.6),#185fa5);
+        box-shadow:inset 0 -3px 6px rgba(9,39,62,.28)}
+  .needle{position:absolute;top:-8px;width:4px;height:36px;background:#fff;border-radius:3px;
+          transform:translateX(-50%);box-shadow:0 0 0 1.5px rgba(9,39,62,.55);z-index:3}
+  .needle::after{content:attr(data-v);position:absolute;top:-24px;left:50%;transform:translateX(-50%);
+                 background:#09273e;color:#fff;font-size:11.5px;font-weight:700;padding:2px 8px;
+                 border-radius:6px;white-space:nowrap;border:1px solid rgba(207,234,255,.55)}
+  .ticks{position:relative;height:32px;margin:11px 0 0 16px;font-size:11px;color:#8a7566}
+  .ticks span{position:absolute;top:0;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.35}
+  .ticks span:first-child{transform:translateX(0);text-align:left}
+  .ticks span:last-child{transform:translateX(-100%);text-align:right}
+  .ticks b{display:block;color:#a8240a;font-size:13px;font-weight:800}
+  .ticks i{display:block;font-style:normal;font-size:11.5px;color:#a8998a}
+  .band{flex:1;min-width:72px;border:1px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center;font-size:12px;
+        background:#fffaf5;color:#5a463b}
+  .band.on{border:2px solid var(--red);background:#fff0e6}
+  .verdict.tier-COLD .band.on,.verdict.tier-FREEZE .band.on{border-color:#bfe6f7;background:#e6f5fb}
+  .band b{display:block;font-size:14px;color:var(--ink)}
+  .band.on b{color:var(--red)}
+  .verdict.tier-COLD .band.on b,.verdict.tier-FREEZE .band.on b{color:#0a2940}
+  .basis{font-size:12px;color:var(--muted);background:#fffaf5;border-left:3px solid var(--orange);
+         padding:8px 10px;border-radius:0 8px 8px 0;margin-top:12px;line-height:1.7}
+  /* 一句话结论横幅 */
+.cverdict{margin:10px 0 2px;background:#fff7f0;border:1px solid #f0d9c0;border-left:4px solid #e2830e;border-radius:12px;padding:12px 14px}
+  .cverdict .cv-hd{font-size:13px;font-weight:800;color:#a8240a;letter-spacing:1px;margin-bottom:6px}
+  .cverdict .cv-main{margin:0 0 6px;font-size:15.5px;line-height:1.75;color:#3f3630}
+  .cverdict .cv-main b{color:#a8240a;font-size:19px}
+  .cverdict .cv-sub{margin:0 0 6px;font-size:14px;line-height:1.75;color:#5a463b}
+  .cverdict .cv-sub b{color:#a8240a}
+  .cverdict .cv-note{margin:0;font-size:12px;color:#8a7566;line-height:1.7}
+  .calib{margin:2px 0 8px;padding:12px 12px 10px;background:#fffdf9;border:1px solid var(--line);border-radius:10px}
+  .calib .c-hd{font-size:13px;font-weight:800;color:#5a463b;margin:0 0 10px}
+  .c-line{font-size:12px;color:#6b574a;font-weight:600;margin:0 0 8px}
+  .c-bar{position:relative;height:16px;border-radius:999px;margin:16px 0 24px;z-index:2;
+         background:linear-gradient(90deg,#f2b45c,#e8842f 30%,#c14e15 46%,#7d2a10 62%,#173a5e 100%)}
+  /* 刻度/标记：零宽锚点定在准确位置，标签绝对定位+nowrap，靠边时由 JS 内收防止溢出 */
+  .c-tick{position:absolute;top:-6px;width:0}
+  .c-tick i{position:absolute;left:-1px;top:0;width:2px;height:22px;background:#fff;box-shadow:0 0 0 1.5px rgba(43,26,18,.35)}
+  .c-tick b{position:absolute;top:25px;left:0;transform:translateX(-50%);white-space:nowrap;
+           font-size:12px;color:#2b1a12;background:#fffdf9;border-radius:4px;padding:0 3px;box-shadow:0 1px 2px rgba(43,26,18,.12)}
+  .c-tick.hi i{background:#173a5e;box-shadow:0 0 0 1.5px rgba(23,58,94,.35)}
+  .c-tick.hi b{color:#173a5e;background:#eef4fb;top:46px}   /* 「最高」错到第二行，避开今天红标 */
+  .c-bar{margin-bottom:50px}
+  .c-cols{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+  .c-cols>div{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.55;position:relative;overflow:hidden}
+  .c-cols b{display:block;color:#a8240a;font-size:12.5px}
+  .c-cols span{color:#7a6a60}
+  .c-cols .c-c1{background:linear-gradient(135deg,#fbf1e0,#f6e2c2);border-color:#ecd2a4}
+  .c-cols .c-c2{background:linear-gradient(135deg,#e9f3fc,#d2e6f6);border-color:#b0cfe8}
+  .c-cols .c-c3{background:linear-gradient(150deg,#3d7dbc,#1c4f9c 55%,#12326e);border-color:#1c4f9c;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 8px rgba(18,50,110,.28)}
+  .c-cols .c-c3 b{color:#ffd88a}
+  .c-cols .c-c3 .c-note{color:#d5e6fa}
+  .c-flake{position:absolute;color:#fff;pointer-events:none;line-height:1;text-shadow:0 0 5px rgba(255,255,255,.45);animation:flakeFloat 3.2s ease-in-out infinite}
+  @keyframes flakeFloat{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(2.5px) rotate(10deg)}}
+  .c-bar2{position:relative;height:36px;background:#f6efe7;border-radius:8px;margin:18px 0 6px}
+  .c-46{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed #a8240a}
+  .c-46 span{position:absolute;top:-18px;left:-22px;font-size:11px;color:#a8240a;font-weight:700;white-space:nowrap}
+  .c-band{position:absolute;top:7px;bottom:7px;background:rgba(23,58,94,.14);border:1px solid rgba(23,58,94,.4);
+          border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#173a5e;
+          white-space:nowrap;overflow:hidden;padding:0 6px}
+  .c-cap{font-size:12px;color:#6b574a;margin:0}
+  .c-now{position:absolute;top:-8px;width:0;z-index:4}
+  .c-now b{position:absolute;top:0;left:0;transform:translateX(-50%);font-size:11.5px;color:#fff;background:#e23a0e;border-radius:4px;
+           padding:0 6px;white-space:nowrap;box-shadow:0 1px 3px rgba(168,36,10,.45)}
+  .c-now i{position:absolute;left:-1.5px;top:23px;width:3px;height:22px;background:#e23a0e;border-radius:2px;
+           box-shadow:0 0 0 2px rgba(255,253,249,.9)}
+  .c-now2{position:absolute;top:-4px;bottom:-4px;width:0;border-left:3px solid #e23a0e;z-index:3;
+          border-radius:2px;box-shadow:0 0 0 1px rgba(255,253,249,.85)}
+  .c-now2 span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;
+           background:#e23a0e;border-radius:4px;padding:0 5px;font-weight:700;white-space:nowrap}
+  /* 手机上深色带太窄，带内文字会截断：隐藏带内文字，区间读数已写进上方②的说明行 */
+  @media(max-width:640px){
+    .c-band span{display:none}
+    .c-line b{white-space:nowrap}
+  }
+  /* 三色胜率决策标尺（A股配色：绿＝跌·反向要躲 / 灰＝无效 / 红＝可信度更高） */
+  .lb-cap{font-size:12px;color:#5a463b;line-height:1.55;margin:6px 0 0}
+  .vb{display:flex;flex-direction:column;gap:3px;border-radius:12px;padding:12px 14px;margin:10px 0 2px}
+  .vb.bull{background:linear-gradient(135deg,#c22b06,#ff6a00);color:#fff;box-shadow:0 3px 12px rgba(226,58,14,.32)}
+  .vb.bear{position:relative;overflow:hidden;background:linear-gradient(135deg,#0d2452,#1c4f9c);color:#fff;box-shadow:0 3px 12px rgba(28,79,156,.32)}
+  .vb.bear .sf{position:absolute;top:-14px;font-style:normal;color:rgba(255,255,255,.45);text-shadow:0 0 6px rgba(255,255,255,.3);animation:sfFall linear infinite;pointer-events:none}
+  .vb.idle{background:#f2ede4;color:#5a463b;border:1.5px dashed #c9b89f}
+  .vb b{font-size:17px;font-weight:800;line-height:1.45;display:flex;align-items:center;gap:8px}
+  .vb b .pulse{flex:none;width:9px;height:9px;border-radius:50%;background:#ffe08a;animation:vbPulse 1.6s infinite}
+  .vb.idle b .pulse{display:none}
+  .vb span{font-size:12.5px;line-height:1.6;opacity:.96}
+  .vb.idle span{opacity:.85}
+  @keyframes vbPulse{0%{box-shadow:0 0 0 0 rgba(255,224,138,.75)}70%{box-shadow:0 0 0 8px rgba(255,224,138,0)}100%{box-shadow:0 0 0 0 rgba(255,224,138,0)}}
+  /* 「参考」板块：雪霁宝石蓝（与 Hero 同源）+ 小雪花特效，与依据类结构区分 */
+  .picks{background:#fbfdff;border:1px solid #b9cfe8;border-radius:16px;margin:0 0 14px;overflow:hidden;box-shadow:0 2px 12px rgba(28,79,156,.16)}
+  .picks-h{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0d2452,#1c4f9c);color:#fff;padding:11px 16px;font-size:15px;font-weight:800}
+  .picks-h .sf{position:absolute;top:-14px;font-style:normal;color:rgba(255,255,255,.5);text-shadow:0 0 6px rgba(255,255,255,.35);animation:sfFall linear infinite;pointer-events:none}
+  @keyframes sfFall{0%{transform:translateY(-6px) rotate(0deg);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateY(52px) rotate(160deg);opacity:0}}
+  .picks-h .ptag{flex:none;font-size:11px;font-weight:700;color:#fff;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 10px}
+  .picks-sub{font-size:12px;color:#6b7f9c;line-height:1.6;margin:10px 16px 0}
+  .picks-bd{padding:4px 14px 6px}
+  /* 名单模糊+锁引导：点击解锁查看今日最新信号 */
+  .picks-lockwrap{position:relative;margin:2px 14px 4px}
+  .picks-lockwrap .picks-blur{filter:blur(7px);opacity:.85;pointer-events:none;user-select:none;transition:filter .45s}
+  .picks-lockwrap.open .picks-blur{filter:none;opacity:1;pointer-events:auto;user-select:auto}
+  .picks-lockov{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
+  .picks-lockwrap.open .picks-lockov{display:none}
+  .picks-lockbtn{display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer;
+    background:linear-gradient(135deg,#c62d10,#e23a0e);color:#fff;font-size:14.5px;font-weight:800;letter-spacing:1px;
+    border-radius:999px;padding:11px 26px;box-shadow:0 4px 16px rgba(194,27,38,.35);animation:lockPulse 2.2s infinite}
+  .picks-lockbtn:active{transform:scale(.97)}
+  .picks-locksub{font-size:12px;font-weight:700;color:#38507a;background:rgba(255,255,255,.92);
+    border:1px solid #d5e3f4;border-radius:999px;padding:4px 14px}
+  /* 盘面读数锁：轻模糊（隐约可见）+ 点击揭晓 */
+  .picks-lockwrap.soft{margin:2px 15px 10px}
+  .picks-lockwrap.soft .picks-blur{filter:blur(4px);opacity:.92}
+  .picks-lockwrap.soft.open .picks-blur{filter:none;opacity:1}
+  .picks-lockwrap.soft .a-snap{margin:0}
+  /* 判决卡整卡锁：标题行可见，答案区（印章/结论/三格/读数/能碰位置）全部轻模糊 */
+  .a-labelrow{display:flex;align-items:center;gap:10px;padding:13px 15px 0}
+  .a-labelrow .a-label{margin-bottom:0}
+  .picks-lockwrap.cardlock{margin:0}
+  .picks-lockwrap.cardlock .picks-blur{padding-bottom:4px}
+  .picks-lockwrap.cardlock .a-snap{margin:0 15px 10px}
+  .pickrow{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #cfdeef;border-radius:12px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 6px rgba(28,79,156,.12)}
+  .pk-idx{flex:none;background:linear-gradient(135deg,#ff8a2a,#e23a0e);color:#fff;font-weight:800;font-size:14px;border-radius:9px;padding:8px 14px;box-shadow:0 2px 6px rgba(226,58,14,.3)}
+  .pk-body{flex:1;min-width:0}
+  .pk-why{font-size:12.5px;line-height:1.6;color:#41506b}
+  .pk-why b{color:#a8240a}
+  .pk-why .win{display:inline-block;background:#fff3e0;border-radius:6px;padding:0 6px;color:#a8240a;font-weight:800}
+  .pk-etfs{margin-top:7px;display:flex;flex-wrap:wrap;gap:7px}
+  .pk-etfs code{font-family:inherit;font-style:normal;background:#a8240a;border-radius:7px;padding:4px 11px;color:#fff;font-weight:800;font-size:12.5px;white-space:nowrap;box-shadow:0 2px 5px rgba(168,36,10,.28)}
+  .picknote{font-size:11.5px;color:#7c8aa5;line-height:1.6;margin:2px 16px 12px;border-top:1px dashed #c4d6ec;padding-top:9px}
+  .lb-dot{position:absolute;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;
+          border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(43,26,18,.35);z-index:3}
+  .lb-today{margin-top:8px;border-top:1px dashed #e6d0b8;padding-top:7px}
+  .lb-today-h{font-size:12px;font-weight:800;color:#5a463b;margin-bottom:3px}
+  .lb-today-row{font-size:12px;color:#6b5648;line-height:1.7;display:flex;align-items:baseline;gap:5px}
+  .lb-today-row b{color:#2b1a12}
+  .lb-tdot{flex:none;width:8px;height:8px;border-radius:50%;position:relative;top:-1px}
+  .sig-cap{font-size:12px;font-weight:800;color:#5a463b;margin:2px 0 4px}
+  .luckband{margin:6px 0 2px;background:#fffdf9;border:1.5px solid #f0d9c2;border-radius:10px;padding:12px 10px 8px}
+  .lb-track{position:relative;height:16px;border-radius:999px;background:#e6d9ca}
+  .lb-zone{position:absolute;top:0;bottom:0}
+  .lb-zone.bad{left:0;background:#2e9e63;border-radius:999px 0 0 999px}
+  .lb-zone.mid{background:#cdbca8}
+  .lb-zone.good{background:#e23a0e;border-radius:0 999px 999px 0}
+  .lb-pin{position:absolute;top:-24px;transform:translateX(-50%);text-align:center;z-index:2}
+  .lb-pin b{font-size:11px;white-space:nowrap;background:#2b1a12;color:#ffe9cf;border-radius:6px;
+            padding:1px 6px;display:inline-block;margin-bottom:2px}
+  .lb-pin i{display:block;width:3px;height:22px;background:#2b1a12;margin:0 auto;border-radius:2px;
+            box-shadow:0 0 0 2px rgba(255,253,249,.9)}
+  .lb-labels{display:flex;justify-content:space-between;font-size:11px;margin-top:10px;gap:4px;line-height:1.4}
+  .lb-labels span:first-child{color:#1e7a44;font-weight:700;flex:0 0 auto}
+  .lb-labels span:nth-child(2){color:#8a7a6a;flex:1;text-align:center}
+  .lb-labels span:last-child{color:#a8240a;font-weight:700;flex:0 0 auto;text-align:right}
+  .lb-none{font-size:11.5px;color:#1e7a44;background:#eef7f1;border:1px dashed #9ccdb0;border-radius:8px;
+           padding:6px 8px;margin-top:8px;line-height:1.5}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .idx{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fffaf5}
+  .idx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+  .idx-h b{font-size:16px}
+  .w{font-size:11px;color:var(--muted);background:#f6e9dd;border-radius:6px;padding:2px 6px;white-space:nowrap}
+  .chill{font-size:26px;font-weight:800;color:var(--red);line-height:1}
+  .chill small{font-size:12px;color:var(--muted);font-weight:500;margin-left:4px}
+  .dim{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12px;color:#5a463b}
+  .dim span:first-child{width:62px;flex:none}
+  .dbar{flex:1;height:8px;background:#f2e4d8;border-radius:999px;overflow:hidden}
+  .dbar i{display:block;height:100%;background:linear-gradient(90deg,#ffab5e,#d8400f);border-radius:999px}
+  .dim b{width:30px;text-align:right;font-size:12px;color:var(--ink)}
+  .contrib{font-size:11px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+
+  .ev{list-style:none;padding:0;margin:0}
+  .ev li{border-left:3px solid var(--line);padding:8px 0 8px 12px;margin-left:6px;position:relative}
+  .ev li::before{content:"";position:absolute;left:-6px;top:15px;width:9px;height:9px;border-radius:50%;background:#cbb6a5}
+  .ev li.good{border-color:#2e9e63}.ev li.good::before{background:#2e9e63}
+  .ev li.warn{border-color:var(--red)}.ev li.warn::before{background:var(--red)}
+  .ev li.mid{border-color:#f0a020}.ev li.mid::before{background:#f0a020}
+  .ev-d{font-size:13px;font-weight:700}
+  .ev-n{font-size:12px;color:var(--muted);margin-left:8px}
+  .ev-l{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;margin-top:4px;
+        background:#f0e6dc;color:#6b574a}
+  .ev li.good .ev-l{background:#e3f5eb;color:#1f7a4d}
+  .ev li.warn .ev-l{background:#fde7e1;color:#a8240a}
+  .ev li.mid .ev-l{background:#fff2d9;color:#8a5a00}
+  /* 位置阶梯：同一动作、位置不同结论相反 */
+  .posmap{margin-top:13px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .posmap-h{background:linear-gradient(135deg,#0d2452,#1c4f9c);color:#fff;padding:9px 13px;font-size:13px;font-weight:800;
+            display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .posmap-h small{margin-left:auto;font-size:11px;font-weight:500;color:#cfe0f7}
+  .pm-cols{display:flex;gap:7px;padding:9px;background:#fbf7f3}
+  .pm{flex:1;min-width:0;border-radius:9px;padding:11px 10px 12px;border:1px solid var(--line);
+      background:#fff;position:relative;display:flex;flex-direction:column}
+  .pm-good{background:linear-gradient(160deg,#eaf7ef,#d6ecdd);border-color:#a7d5b4}
+  .pm-mid{background:linear-gradient(160deg,#fff8e8,#fcecc6);border-color:#ecd296}
+  .pm-bad{background:linear-gradient(160deg,#fff1ec,#fbded4);border-color:#eaa994}
+  .pm-top{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+  .pm-pct{font-size:21px;font-weight:800;line-height:1;font-family:ui-monospace,Menlo,monospace}
+  .pm-good .pm-pct{color:#1f7a4d}.pm-mid .pm-pct{color:#a06b00}.pm-bad .pm-pct{color:#a8240a}
+  .pm-tag{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;color:#fff}
+  .pm-good .pm-tag{background:#2e9e63}.pm-mid .pm-tag{background:#d99300}.pm-bad .pm-tag{background:var(--red)}
+  .pm-h{font-size:11px;color:#7a6a60;margin-top:6px;line-height:1.45}
+  .pm-v{font-size:14px;font-weight:800;margin-top:7px;line-height:1.4}
+  .pm-good .pm-v{color:#1c6e44}.pm-mid .pm-v{color:#8a5a00}.pm-bad .pm-v{color:#a8240a}
+  .pm-d{font-size:11.5px;color:#5a463b;line-height:1.65;margin-top:7px;border-top:1px dashed rgba(0,0,0,.1);padding-top:7px}
+  .pm-d b{color:var(--red)}
+  .pm-foot{background:#fffaf5;border-top:1px solid var(--line);padding:8px 12px;font-size:11.5px;color:var(--muted);line-height:1.6}
+  .pm-foot b{color:var(--ink)}
+  @media(max-width:620px){
+    .pm-cols{flex-direction:column}
+    .posmap-h small{margin-left:0;width:100%}
+  }
+  /* 熊猫队概要：原生渲染，随页面滚动，无内嵌滚动 */
+  .psum{margin:12px 0 4px;border:1px solid #cfdeef;border-radius:12px;overflow:hidden}
+  .psum-h{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#0d2452,#1c4f9c);color:#fff;padding:11px 14px;font-size:13.5px;font-weight:800}
+  .psum-h .ptag{margin-left:auto;flex:none;font-size:10.5px;color:#cfe0f7;background:rgba(255,255,255,.14);border-radius:999px;padding:2px 9px;font-weight:700}
+  .psum-b{background:#fff;padding:12px 14px}
+  .psum-load{padding:14px;font-size:12.5px;color:#6b7f9c}
+  .psum-v{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .psum-v b{font-size:21px;font-weight:800;color:#12326e;line-height:1.2}
+  .psum-v .r{margin-left:auto;text-align:right}
+  .psum-v .r b{font-size:26px}
+  .psum-v .r small,.psum-v small{display:block;font-size:11px;color:#6b7f9c;font-weight:400}
+  .psum-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:11px}
+  @media(max-width:640px){.psum-g{grid-template-columns:repeat(2,1fr)}
+    /* 手机上快照胶囊太宽，会把标题挤成一字一行：让标题文字占满、胶囊换行到下一行 */
+    .psum-h{flex-wrap:wrap;row-gap:6px}
+    .psum-h .ptag{margin-left:auto}
+  }
+  .psum-g>div{background:#f4f8fd;border:1px solid #dbe7f5;border-radius:9px;padding:9px 10px}
+  .psum-g small{display:block;font-size:11px;color:#6b7f9c;margin-bottom:3px}
+  .psum-g b{font-size:15.5px;font-weight:800;color:#12326e}
+  .psum-g .up{color:#e23a0e}
+  .psum-g .dn{color:#2e9e63}
+  .psum-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:11px;padding-top:9px;border-top:1px dashed #dbe7f5;font-size:11.5px;color:#6b7f9c}
+  .psum-legend i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:1px}
+  .psum-sum{margin-top:11px;background:#f4f8fd;border-left:4px solid #1c4f9c;border-radius:8px;padding:10px 13px;font-size:13px;line-height:1.7;color:#12326e}
+  .psum-hist{margin-top:9px;background:#eef4fb;border:1px solid #d5e3f4;border-radius:9px;padding:10px 13px;font-size:12.5px;line-height:1.7;color:#38507a}
+  .psum-hist>b{display:block;font-size:13px;color:#12326e;margin-bottom:5px}
+  .ph-r{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #d5e3f4;font-size:12.5px}
+  .ph-r:last-of-type{border-bottom:none}
+  .ph-r b{font-size:12.5px;color:#12326e;min-width:84px;font-weight:800}
+  .ph-r span{color:#38507a;flex:1}
+  .ph-r small{font-size:11px;color:#5b7aa8;background:#fff;border:1px solid #d5e3f4;border-radius:999px;
+    padding:2px 10px;font-weight:700;white-space:nowrap}
+  .ph-note{margin-top:8px;font-size:11.5px;color:#6b7f9c;line-height:1.6;border-top:1px solid #d5e3f4;padding-top:8px}
+  /* 抄底判决卡（学员精华区）：印章式大字结论 + 三读数 + 快照 + 口径 */
+  .acard{margin-top:12px;border-radius:14px;overflow:hidden;border:1px solid #f0d9b8;
+         background:linear-gradient(180deg,#fffaf2,#fffdf9);box-shadow:0 3px 14px rgba(138,90,18,.10)}
+  .acard.good{border-color:#f3c4b4;background:linear-gradient(180deg,#fff3ee,#fffdf9)}
+  .acard.hold{border-color:#d6e2f0;background:linear-gradient(180deg,#f4f8fd,#fffdf9)}
+  .acard.warn{border-color:#e8b8b0;background:linear-gradient(180deg,#fdf0ee,#fffdf9)}
+  .a-bar{height:5px;background:linear-gradient(90deg,#e07a1c,#f0a13a)}
+  .acard.good .a-bar{background:linear-gradient(90deg,#c62d10,#e23a0e)}
+  .acard.hold .a-bar{background:linear-gradient(90deg,#2b5f96,#5b8ec2)}
+  .acard.warn .a-bar{background:linear-gradient(90deg,#7d1608,#b3241f)}
+  .a-top{display:flex;gap:14px;align-items:center;padding:15px 15px 11px}
+  .a-stamp{flex:none;width:98px;min-height:98px;border-radius:14px;display:flex;flex-direction:column;
+           align-items:center;justify-content:center;text-align:center;color:#fff;
+           background:radial-gradient(circle at 32% 26%,#f5b45c,#c07a00 78%);
+           box-shadow:0 4px 12px rgba(192,122,0,.30),inset 0 0 0 2px rgba(255,255,255,.35)}
+  .acard.good .a-stamp{background:radial-gradient(circle at 32% 26%,#ff7a5c,#c62d10 78%);box-shadow:0 4px 12px rgba(198,45,16,.30),inset 0 0 0 2px rgba(255,255,255,.35)}
+  .acard.hold .a-stamp{background:radial-gradient(circle at 32% 26%,#79a7d6,#2b5f96 78%);box-shadow:0 4px 12px rgba(43,95,150,.30),inset 0 0 0 2px rgba(255,255,255,.35)}
+  .acard.warn .a-stamp{background:radial-gradient(circle at 32% 26%,#d8605a,#8a1a16 78%);box-shadow:0 4px 12px rgba(138,26,22,.30),inset 0 0 0 2px rgba(255,255,255,.35)}
+  .a-stamp .a-ico{font-size:20px;line-height:1}
+  .a-stamp b{font-size:24px;font-weight:900;letter-spacing:1px;line-height:1.2;margin:2px 0}
+  .a-stamp small{font-size:10px;opacity:.92;line-height:1.3}
+  .a-main{flex:1;min-width:0}
+  .a-label{font-size:12px;font-weight:800;color:#a8240a;letter-spacing:1px;margin-bottom:5px;display:flex;align-items:center;gap:10px}
+  /* 🔒 今日最新信号：重点提醒，点击刷新 */
+  .a-lock{margin-left:auto;display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(150,18,27,.4);
+    background:linear-gradient(135deg,#fff,#ffe9e2);color:#96121b;font-weight:800;font-size:11px;letter-spacing:.5px;
+    border-radius:999px;padding:4px 12px;cursor:pointer;animation:lockPulse 2.2s infinite;white-space:nowrap}
+  .a-lock:active{transform:scale(.97)}
+  @keyframes lockPulse{0%,100%{box-shadow:0 0 0 0 rgba(194,27,38,.28)}50%{box-shadow:0 0 0 6px rgba(194,27,38,.09)}}
+  .a-head{font-size:16px;font-weight:800;color:#2b1a12;line-height:1.5}
+  .a-plan{margin-top:7px;font-size:13px;font-weight:700;color:#8a5a12;line-height:1.6}
+  .a-idx{margin:0 15px 8px;border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .a-idx.ok{background:#fff3ee;border:1px solid #f3c4b4}
+  .a-idx.bad{background:#eef7f1;border:1px solid #bfe3cf}
+  .ai-cap{font-size:13px;font-weight:900;letter-spacing:.5px}
+  .a-idx.ok .ai-cap{color:#c62d10}
+  .a-idx.bad .ai-cap{color:#1e6e42}
+  .ai-chips{display:flex;gap:6px;flex-wrap:wrap}
+  .ai-chips i{font-style:normal;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(135deg,#c62d10,#e23a0e);border-radius:7px;padding:3px 12px;box-shadow:0 2px 6px rgba(198,45,16,.25)}
+  .a-idx.bad .ai-chips i{background:linear-gradient(135deg,#2e9e63,#3ab377);box-shadow:0 2px 6px rgba(46,158,99,.25)}
+  .a-idx.bad .ai-sub{font-size:12.5px;font-weight:800;color:#1e6e42;line-height:1.5}
+  .a-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 15px 12px}
+  .a-grid>div{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 9px;text-align:center}
+  .a-grid small{display:block;font-size:10.5px;color:#9a8878;margin-bottom:3px}
+  .a-grid b{display:block;font-size:13.5px;color:#173a5e;font-weight:800;line-height:1.35;word-break:break-all}
+  .a-snap{margin:0 15px 10px;background:#fff;border:1px solid #dbe7f5;border-left:4px solid #1c4f9c;border-radius:10px;
+          padding:11px 13px}
+  .as-cap{display:block;font-size:12.5px;font-weight:900;color:#1c4f9c;letter-spacing:1px;margin-bottom:5px}
+  .a-snap p{margin:0;font-size:14px;line-height:1.85;color:#173a5e;font-weight:600}
+  .a-snap p b{color:#a8240a;font-size:16px;padding:0 1px}
+  .a-foot{margin:0 15px 13px;font-size:11px;color:#a08f7e;line-height:1.6}
+  @media(max-width:640px){
+    .a-top{gap:11px;padding:13px 12px 10px}
+    .v-h2{font-size:15.5px;gap:7px}
+    .v-h2 .step{font-size:12px;padding:3px 8px}
+    .a-labelrow{flex-wrap:wrap;row-gap:6px;padding:12px 12px 0}
+    .a-labelrow .a-lock{margin-left:0}
+    .a-stamp{width:78px;min-height:78px;border-radius:12px}
+    .a-stamp b{font-size:19px}
+    .a-stamp .a-ico{font-size:16px}
+    .a-stamp small{font-size:9px}
+    .a-head{font-size:14.5px}
+    .a-plan{font-size:12px}
+    .a-grid{gap:6px;padding:0 12px 11px}
+    .a-grid b{font-size:12px}
+    .a-snap,.a-foot,.a-idx{margin-left:12px;margin-right:12px}
+    .a-snap p{font-size:13.5px}
+    .a-snap p b{font-size:15px}
+    .ai-cap{font-size:12.5px}
+    .ai-chips i{font-size:12.5px}
+  }
+  .psum-warn{margin-top:11px;background:#fff7ee;border:1px solid #f0d9b8;border-left:4px solid #f0a13a;border-radius:8px;padding:9px 12px;font-size:12.5px;color:#8a5a12;line-height:1.6}
+  /* 国家队重点关注名单（折叠，默认只露温馨提示） */
+  .plist{margin:14px 0 4px;border:1px solid #d9c58f;border-radius:14px;overflow:hidden;position:relative;background:#fff;box-shadow:0 6px 20px rgba(18,50,110,.1),0 0 0 3px rgba(232,201,140,.12)}
+  .plist::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#caa04e,#f6dc9f 30%,#e8c98c 70%,#caa04e);z-index:2}
+  .plist-h{display:flex;align-items:center;gap:11px;background:linear-gradient(120deg,#0d2452,#1c4f9c 55%,#2a5fb5);color:#fff;padding:13px 15px 12px;position:relative}
+  .plist-h::after{content:"";position:absolute;inset:0;background:radial-gradient(130px 70px at 10% 0,rgba(246,220,159,.24),transparent 72%);pointer-events:none}
+  .plist-seal{width:38px;height:38px;flex:none;border-radius:50%;background:linear-gradient(135deg,#f6dc9f,#caa04e);border:2px solid rgba(255,255,255,.72);box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}
+  .plist-seal svg{width:22px;height:22px}
+  .plist-htxt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+  .plist-kicker{font-size:10.5px;color:#f6dc9f;letter-spacing:1px;font-weight:700}
+  .plist-title{font-size:14px;font-weight:800;color:#fff}
+  .plist-h .ptag{margin-left:auto;flex:none;font-size:10px;color:#fff3d6;background:rgba(246,220,159,.16);border:1px solid rgba(246,220,159,.55);border-radius:999px;padding:3px 10px;font-weight:700}
+  .plist-h .ptag-mini{display:none}
+  .plist-d{background:#fffaf0}
+  .plist-d summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;padding:14px 15px;background:linear-gradient(135deg,#fffaf0,#fff3d9);border:1px solid #e6d19b;border-radius:10px;margin:12px;transition:transform .18s,box-shadow .18s,border-color .18s;position:relative;overflow:hidden}
+  .plist-d summary::-webkit-details-marker{display:none}
+  .plist-d summary:hover{border-color:#caa04e;transform:translateY(-1px);box-shadow:0 6px 16px rgba(202,160,78,.24)}
+  .plist-d summary::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#f6dc9f,#caa04e)}
+  .pcta-icon{width:44px;height:44px;flex:none;border-radius:11px;background:linear-gradient(135deg,#1c4f9c,#0d2452);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(13,36,82,.3)}
+  .pcta-icon svg{width:26px;height:26px}
+  .pcta-body{flex:1;min-width:0}
+  .pcta-title{display:block;font-size:14px;font-weight:800;color:#7a2e0e}
+  /* 折叠态露出前 3 只名单 + 小锁 */
+  .pcta-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pcta-name{font-size:11.5px;font-weight:700;color:#7a2e0e;background:rgba(232,201,140,.22);
+    border:1px solid rgba(186,141,63,.45);border-radius:999px;padding:3px 11px;white-space:nowrap}
+  .pcta-name.lock{color:#96121b;background:#fff;border-style:dashed;border-color:#c98a3c;font-weight:800}
+  .pcta-sub{display:block;font-size:11px;color:#8a6a30;margin-top:3px;line-height:1.55}
+  .pcta-sub.pcta-alert{color:#c2410c;font-weight:700}
+  .pcta-btn{flex:none;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,#c21b26,#96121b);border-radius:999px;padding:9px 15px;box-shadow:0 3px 10px rgba(150,18,27,.28);white-space:nowrap}
+  .pcta-close{display:none}
+  .plist-d[open] .pcta-open{display:none}
+  .plist-d[open] .pcta-close{display:inline}
+  @keyframes pctaPulse{0%,100%{box-shadow:0 3px 10px rgba(150,18,27,.28)}50%{box-shadow:0 3px 12px rgba(150,18,27,.5),0 0 0 5px rgba(194,27,38,.1)}}
+  .plist-d:not([open]) .pcta-btn{animation:pctaPulse 2.2s infinite}
+  /* 名单锁定行：先露前 4 只，点锁看全部 */
+  .pl-lockrow td.pl-lockcell{cursor:pointer;text-align:center;font-weight:800;font-size:13px;color:#7a5413;
+    background:linear-gradient(135deg,#fff3d9,#ffefd0);border-top:1px dashed #d9c58f;padding:11px 8px;
+    transition:background .15s;user-select:none;letter-spacing:.5px}
+  .pl-lockrow td.pl-lockcell:hover{background:#ffedc4}
+  .pl-lockcell i{font-style:normal;margin-right:7px;font-size:15px}
+  .plist-alert{margin:0 12px 4px;background:linear-gradient(135deg,#ff8a2a,#e23a0e);color:#fff;border-radius:9px;padding:11px 13px;font-size:13px;font-weight:700;line-height:1.65;box-shadow:0 3px 10px rgba(226,58,14,.2)}
+  .plist-alert b{color:#fff}
+  @media(max-width:640px){
+    .plist-seal{width:32px;height:32px}
+    .plist-seal svg{width:19px;height:19px}
+    .plist-h{padding:11px 12px;gap:9px}
+    .plist-title{font-size:12.5px}
+    .plist-h .ptag{font-size:9.5px;padding:2px 8px}
+    .plist-h .ptag-full{display:none}
+    .plist-h .ptag-mini{display:inline}
+    .plist-d summary{margin:10px;padding:12px 11px;gap:9px;flex-wrap:wrap}
+    .pcta-icon{width:38px;height:38px}
+    .pcta-icon svg{width:22px;height:22px}
+    .pcta-body{flex:1 1 calc(100% - 56px)}
+    .pcta-title{font-size:13px}
+    .pcta-sub{font-size:10.5px}
+    /* 展开名单按钮：手机端单独一整行，加大更醒目 */
+    .pcta-btn{flex:1 1 100%;margin-left:0;padding:12px;font-size:14px;letter-spacing:1px;display:flex;justify-content:center;align-items:center;gap:7px;border-radius:12px}
+    .card h2 .fg-date{float:none;display:block;margin:6px 0 0;font-size:10.5px}
+  }
+  .plist-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 12px}
+  .plist-swipe{font-size:11px;color:#8a9bb0;text-align:center;padding:8px 0 0}
+  .plist table{border-collapse:collapse;width:100%;min-width:820px;font-size:12px}
+  .plist th,.plist td{padding:8px 8px;border-bottom:1px solid #eef2f7;text-align:right;white-space:nowrap}
+  .plist th:first-child,.plist td:first-child{text-align:left}
+  .plist thead th{background:#f0f5fb;color:#12326e;font-size:11px;font-weight:800;position:sticky;top:0}
+  .plist tbody tr:hover{background:#fafcff;cursor:pointer}
+  .plist .pl-name{font-weight:700;color:var(--ink)}
+  .plist .pl-name a{color:#1c4f9c;text-decoration:none}
+  .plist .pl-name a:hover{text-decoration:underline}
+  .plist .pl-chip{display:inline-block;font-size:9.5px;font-weight:700;color:#a8240a;background:#fdece4;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:1px}
+  .plist .pl-code{font-size:10px;color:#8a9bb0;font-family:ui-monospace,Menlo,monospace}
+  .plist td.mut{color:#8a9bb0}
+  .plist td.up,.plist b.up{color:#e23a0e}
+  .plist td.dn,.plist b.dn{color:#0e8f5e}
+  .plist .pl-ratio{font-weight:800}
+  .plist .pl-ratio.hot{color:#e23a0e}
+  .plist .pl-spark{display:block}
+  .plist-note{margin:0;padding:10px 13px 12px;font-size:11px;color:var(--muted);line-height:1.7;background:#fafcff;border-top:1px solid #eef2f7}
+  .plist-load{padding:14px;font-size:12.5px;color:#6b7f9c}
+  /* 依据二 恐贪指数（表头与依据一/二统一：白底卡片 + step 徽章） */
+  .fg-date{float:right;font-size:11px;font-weight:600;color:#6b7f9c;background:#f4f8fd;
+           border:1px solid #dbe7f5;border-radius:999px;padding:3px 10px;margin-top:2px;letter-spacing:0}
+  .fg-main{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .fg-big{flex:1;min-width:150px;background:#f4f8fd;border:1px solid #dbe7f5;border-radius:10px;padding:12px 12px 10px;text-align:center}
+  .fg-big b{font-size:32px;font-weight:800;line-height:1.1;display:block}
+  .fg-big small{display:block;font-size:11px;color:#6b7f9c;margin-top:5px;line-height:1.5}
+  .fg-zone{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;color:#fff;border-radius:999px;padding:3px 12px}
+  .fg-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+  .fg-chip{background:#f4f8fd;border:1px solid #dbe7f5;border-radius:999px;padding:5px 11px;font-size:12px;color:#6b7f9c}
+  .fg-chip b{font-size:13px;margin-right:4px}
+  .fg-chip b.up{color:#e23a0e}
+  .fg-chip b.dn{color:#2e9e63}
+  .fg-legend{margin-top:8px;font-size:11px;color:#6b7f9c}
+  .fg-big b i{font-style:normal;font-size:12px;font-weight:700;margin-left:6px;color:#6b7f9c}
+  .fg-note{margin-top:11px;background:#fff7ee;border:1px solid #f0d9b8;border-left:4px solid #f0a13a;border-radius:8px;padding:9px 12px;font-size:12.5px;color:#8a5a12;line-height:1.6}
+  .fg-open{margin-top:10px;text-align:center}
+  .fg-open a{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:linear-gradient(135deg,#12326e,#1c4f9c);color:#fff;font-size:13px;font-weight:700;box-shadow:0 4px 12px rgba(18,50,110,.22)}
+  .fg-open a span{font-size:16px;line-height:1}
+  /* 完整恐贪系统内嵌：同源 iframe，源码照搬不改，高度自适应 */
+  .fg-embed{margin:10px -16px -16px;border:0;border-top:1px solid var(--line);width:calc(100% + 32px);display:block;background:#0d0f13}
+  .fg-embed-frame{width:100%;border:0;display:block;min-height:1200px}
+  .etf-btn{display:block;text-align:center;background:linear-gradient(135deg,#ff7a1a,#e23a0e);color:#fff;
+           text-decoration:none;font-weight:700;font-size:15px;border-radius:12px;padding:12px;margin-top:12px}
+
+  .disc{margin:0;padding-left:20px;font-size:14px;line-height:1.9}
+  .disc li{margin-bottom:5px}
+  .cav{font-size:12.5px;color:#6b574a;line-height:1.8;margin:0;padding-left:18px}
+  .cav li{margin-bottom:5px}
+  /* 温度换算口径：分数集中在这里，可追溯但不抢眼 */
+  .tempnote{background:#fffaf5;border:1px solid var(--line);border-left:3px solid var(--ice);
+            border-radius:0 10px 10px 0;padding:11px 13px;margin:11px 0 12px;
+            font-size:12.5px;line-height:1.85;color:#5a463b}
+  .tempnote .tn-h{font-size:13.5px;font-weight:800;color:#185fa5;margin-bottom:5px}
+  .tempnote p{margin:3px 0}
+  .tempnote b{color:#8e1f06}
+  details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fffaf5;margin-top:12px}
+  summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--red)}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer}
+  .btn-p{background:var(--red);color:#fff}
+  footer{text-align:center;font-size:12px;color:var(--muted);line-height:1.9;padding:18px 10px 0;border-top:1px solid var(--line);margin-top:20px}
+  footer b{color:var(--red)}
+  footer .frisk{margin-top:9px;padding:10px 14px;border-radius:10px;text-align:center;
+    background:rgba(226,58,14,.05);border:1px solid rgba(226,58,14,.20);
+    color:#7c4a2e;font-size:11.5px;line-height:1.9}
+  .loading{text-align:center;padding:28px;color:var(--muted);font-size:15px}
+
+  /* 方案 B · 依据二与五样回归 */
+  .ptag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;
+        background:#ffeeda;color:#9a4a08;border:1px solid #f4c9a8;margin:0 0 6px}
+  .warnline{font-size:11.5px;color:#a8240a;background:#fde7e1;border-radius:6px;padding:5px 8px;margin-top:7px;line-height:1.6}
+  .layer-h{max-width:880px;margin:26px auto 12px;padding:0 2px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .layer-h .no{background:#a8240a;color:#fff;border-radius:7px;padding:3px 12px;font-size:15px;font-weight:800;letter-spacing:2px}
+  .layer-h{font-size:20px;font-weight:900;color:#2b1a12;letter-spacing:1px}
+  .layer-h small{font-size:13px;font-weight:700;color:#a8998a;letter-spacing:0}
+  .bridge{border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.75;font-weight:600}
+  .bridge.good{background:#e9f6ee;border:1px solid #9bd4ae;color:#1f6b3f}
+  .bridge.warn{background:#fff0e8;border:2px solid var(--red);color:#8e1f06}
+  .bridge.hold{background:#f3efe9;border:1px solid #e0d4c6;color:#6b574a}
+  .bridge.wait{background:#fff6e2;border:1px solid #f0c070;color:#8a5a00}
+  .bridge.muted{background:#f3efe9;border:1px dashed #cdbdae;color:#6b574a}
+  .bridge i{font-style:normal;color:var(--red);font-weight:800;margin-right:6px}
+  .smhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff5ec;border-radius:10px;
+          padding:9px 12px;margin-bottom:12px;font-size:13px;font-weight:700}
+  .smgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(max-width:560px){.smgrid{grid-template-columns:1fr}}
+  .smcard{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fffaf5}
+  .smcard.bear{border-color:#a8d6ba;background:#f6fdf8}
+  .smcard.bull{border-color:#e8a294;background:#fff6f3}
+  .smhd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .smhd b{font-size:16px}
+  .vpill{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .vpill.good{background:#fde2dc;color:#b42a08}
+  .vpill.bad{background:#dff2e6;color:#1f7a4d}
+  .vpill.mid{background:#fff0d4;color:#9a6400}
+  .vpill.watch{background:#ffedd5;color:#a35a00}
+  .vpill.muted{background:#eee8e2;color:#6b574a}
+  .smone{font-size:12.5px;color:#8a4a12;font-weight:700;margin:7px 0 2px}
+  .smdet{font-size:12px;color:var(--muted);line-height:1.65;margin:0 0 7px}
+  .luck{font-size:11.5px;color:#5a463b;background:#f7ece1;border-radius:6px;padding:5px 8px;margin-bottom:6px;line-height:1.6}
+  .gauge{font-size:11.5px;color:#5a463b;background:#f7ece1;border-radius:6px;padding:4px 8px;margin-bottom:6px;line-height:1.6}
+  .gauge b{color:#a8240a}
+  .sig{font-size:12px;display:flex;gap:7px;align-items:flex-start;border-top:1px dashed var(--line);padding:6px 0}
+  .sig .dotx{width:8px;height:8px;border-radius:50%;flex:none;margin-top:6px}
+  .sig.green .dotx{background:#e23a0e}.sig.red .dotx{background:#2e9e63}.sig.gray .dotx{background:#bdb0a5}
+  .sig .tagx{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 5px;white-space:nowrap;margin-left:4px}
+  .sig.green .tagx{background:#fde7e1;color:#a8240a}
+  .sig.red .tagx{background:#e3f5eb;color:#1f7a4d}
+  .sig.gray .tagx{background:#f0eae4;color:#6b574a}
+  .sig .small{font-size:10px;background:#fff0d4;color:#9a6400;border-radius:4px;padding:1px 5px;white-space:nowrap;margin-left:4px}
+  .sig .snum{font-size:11px;color:var(--muted);margin-top:2px}
+  .smmetrics{font-size:11px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px;margin-top:4px;line-height:1.7}  .smnone{font-size:12px;color:var(--muted);padding:8px 0}
+
+  /* 知远空间旁注（纯展示，不参与判定） */
+  .aside{margin-top:14px;border-top:2px dashed #d9c3ae;padding-top:12px}
+  .aside-h{font-size:15px;font-weight:800;color:#8e1f06;margin:0 0 3px}
+  .aside-tag{font-size:11px;font-weight:700;color:#8a5a00;background:#fff2d9;
+             border:1px solid #f0d9a8;border-radius:999px;padding:1px 9px;margin-left:6px}
+  .aside-sub{font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+  .zones{display:flex;flex-direction:column;gap:6px}
+  .zone{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;
+        padding:7px 10px;background:#fffaf5;font-size:12.5px}
+  .zone .zn{width:64px;flex:none;font-weight:700;color:#5a463b}
+  .zone .zr{font-family:ui-monospace,Menlo,monospace;color:var(--ink);font-weight:600;white-space:nowrap}
+  .zone .zd{font-size:11px;color:var(--muted);margin-left:auto;text-align:right}
+  .zone.on{border:2px solid var(--red);background:#fff0e6}
+  .zone.on .zn,.zone.on .zr{color:#a8240a}
+  .zone.cur-tag{border-color:#f0a020}
+  .aside-plain{font-size:13px;font-weight:600;color:#8e1f06;background:#fff5ec;
+               border-left:3px solid var(--orange);border-radius:0 8px 8px 0;padding:8px 11px;margin-top:10px;line-height:1.7}
+  .aside-cav{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.65}
+  /* ===== Hero 封面（2026-11-26 定稿 v2）：两端统一 88vh 沉浸式 =====
+     宽版1920×900的模糊延展带有"画中画"感被用户否掉 → 桌面改用竖版原图裁出的
+     锐利 4:3 横幅 hero-desktop.jpg（阳光/春芽/K线/雪山全在），手机用竖版整幅；
+     标题叠加顶部、数据卡叠加底部渐变，核心春芽/K线居中安全区零裁切 */
+  .hero{background:#08163a!important;padding:0!important;position:relative}
+  .hero-img{display:block;width:100%;object-fit:cover}
+  .hero-img-wide{display:none}
+  .hero-img-tall{display:none}
+  .hero-img-desk{display:block;height:88vh;object-position:center}
+  .hero-title{display:block;position:absolute;top:0;left:0;right:0;padding:24px 22px 60px;z-index:2;
+    background:linear-gradient(180deg,rgba(8,22,58,.80),rgba(8,22,58,.35) 55%,rgba(8,22,58,0))}
+  .hero-title h1{margin:0;font-size:32px;font-weight:900;letter-spacing:5px;line-height:1.25;
+    background:linear-gradient(180deg,#ffffff,#b9d8f7);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero-title p{margin:8px 0 0;font-size:13px;font-weight:700;color:#9fc3e8;letter-spacing:6px}
+  .hero-bar{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:36px 14px 12px;
+    background:linear-gradient(180deg,rgba(8,22,58,0),rgba(8,22,58,.55) 40%,rgba(8,22,58,.95))}
+  .hero-bar .meta{max-width:852px;margin:0 auto;align-items:center}
+  .hero-bar .meta-card{background:rgba(20,40,80,.6);border-color:rgba(255,255,255,.22)}
+  /* Hero 飘雪特效：真雪花贴图（六臂+两级枝杈+圆头线帽），雪瓣大小跟寒度档位走
+     （冻透了=大瓣 / 冷到位了=中瓣 / 开始转冷=小瓣 / 更暖=更小），档位由 body[data-tier] 驱动；
+     字号只作 em 缩放基准，贴图按 1em 等比渲染；纯 CSS 动画，不挡点击 */
+  .hero-snow{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;font-size:11px}
+  body[data-tier="FREEZE"] .hero-snow{font-size:26px}
+  body[data-tier="COLD"]   .hero-snow{font-size:16px}
+  body[data-tier="COOL"]   .hero-snow{font-size:11px}
+  body[data-tier="WARM"]   .hero-snow{font-size:8px}
+  .hero-snow i{position:absolute;top:-40px;width:1em;height:1em;font-style:normal;opacity:0;will-change:transform,opacity;
+    animation:heroFallL linear infinite;
+    background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%27-50%20-50%20100%20100%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23f4faff%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%20opacity%3D%27.96%27%3E%3Cg%20transform%3D%27rotate%280%29%27%3E%3Cpath%20d%3D%27M0%200L0%20-44%27%2F%3E%3Cpath%20d%3D%27M0%20-18L13%20-32M0%20-18L-13%20-32%27%2F%3E%3Cpath%20d%3D%27M0%20-32L10%20-41M0%20-32L-10%20-41%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27rotate%2860%29%27%3E%3Cpath%20d%3D%27M0%200L0%20-44%27%2F%3E%3Cpath%20d%3D%27M0%20-18L13%20-32M0%20-18L-13%20-32%27%2F%3E%3Cpath%20d%3D%27M0%20-32L10%20-41M0%20-32L-10%20-41%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27rotate%28120%29%27%3E%3Cpath%20d%3D%27M0%200L0%20-44%27%2F%3E%3Cpath%20d%3D%27M0%20-18L13%20-32M0%20-18L-13%20-32%27%2F%3E%3Cpath%20d%3D%27M0%20-32L10%20-41M0%20-32L-10%20-41%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27rotate%28180%29%27%3E%3Cpath%20d%3D%27M0%200L0%20-44%27%2F%3E%3Cpath%20d%3D%27M0%20-18L13%20-32M0%20-18L-13%20-32%27%2F%3E%3Cpath%20d%3D%27M0%20-32L10%20-41M0%20-32L-10%20-41%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27rotate%28240%29%27%3E%3Cpath%20d%3D%27M0%200L0%20-44%27%2F%3E%3Cpath%20d%3D%27M0%20-18L13%20-32M0%20-18L-13%20-32%27%2F%3E%3Cpath%20d%3D%27M0%20-32L10%20-41M0%20-32L-10%20-41%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27rotate%28300%29%27%3E%3Cpath%20d%3D%27M0%200L0%20-44%27%2F%3E%3Cpath%20d%3D%27M0%20-18L13%20-32M0%20-18L-13%20-32%27%2F%3E%3Cpath%20d%3D%27M0%20-32L10%20-41M0%20-32L-10%20-41%27%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Ccircle%20r%3D%273.4%27%20fill%3D%27%23f4faff%27%2F%3E%3C%2Fsvg%3E") no-repeat center/contain;
+    filter:drop-shadow(0 0 6px rgba(215,238,255,.5))}
+  .hero-snow i.rt{animation-name:heroFallR}
+  .hero-snow i.far{filter:blur(1.4px) drop-shadow(0 0 4px rgba(190,225,255,.32));opacity:0}
+  .hero-snow i.near{filter:blur(.2px) drop-shadow(0 0 7px rgba(225,242,255,.6))}
+  @keyframes heroFallL{
+    0%{transform:translate(0,-40px) rotate(0deg);opacity:0}
+    8%{opacity:.95}
+    45%{transform:translate(-26px,44vh) rotate(150deg);opacity:.85}
+    92%{opacity:.7}
+    100%{transform:translate(-44px,96vh) rotate(320deg);opacity:0}
+  }
+  @keyframes heroFallR{
+    0%{transform:translate(0,-40px) rotate(40deg);opacity:0}
+    8%{opacity:.9}
+    45%{transform:translate(24px,44vh) rotate(190deg);opacity:.8}
+    92%{opacity:.65}
+    100%{transform:translate(42px,96vh) rotate(360deg);opacity:0}
+  }
+  @media (prefers-reduced-motion:reduce){.hero-snow{display:none}}
+  @media(max-width:640px){
+    .hero{min-height:88vh;min-height:88svh}
+    .hero-img-desk{display:none}
+    .hero-img-tall{display:block;height:88vh;height:88svh;object-position:center}
+    .hero-title h1{font-size:27px;letter-spacing:3px}
+    .hero-title p{font-size:12.5px;letter-spacing:4px}
+    .hero-bar{padding:34px 14px 12px}
+  }
+  /* ===== 本页目录 v3（2026-11-26 晚定稿）：寻春路径 —— 壹→贰像一条从寒冬走向春天的路线 ===== */
+  html{scroll-behavior:smooth}
+  .toc,.layer-h,.verdict,#fgcard,.card{scroll-margin-top:10px}
+  .toc{position:relative;margin:14px 0 4px;border-radius:16px;overflow:hidden;
+       background:linear-gradient(165deg,rgba(10,30,74,.94),rgba(18,50,110,.9) 45%,rgba(28,79,156,.86) 75%,rgba(63,124,184,.8));
+       -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+       box-shadow:0 6px 22px rgba(30,67,132,.25);border:1px solid rgba(170,215,255,.35)}
+  .toc-h{position:relative;z-index:2;display:flex;align-items:center;gap:9px;color:#eaf3ff;
+         font-size:17px;font-weight:900;padding:18px 24px 4px;letter-spacing:1.5px}
+  .toc-h .snow-ico{font-size:19px}
+  .toc-path{position:relative;z-index:2;display:flex;flex-direction:column;padding:14px 26px 6px}
+  .stop{display:flex;gap:16px;position:relative}
+  .stop .node{flex:none;width:46px;display:flex;flex-direction:column;align-items:center}
+  .stop .dot{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+         font-size:19px;font-weight:900;color:#0d2c55;
+         background:linear-gradient(150deg,#d6e9ff,#8fc0f5);
+         box-shadow:0 0 0 5px rgba(160,205,255,.18),0 4px 12px rgba(0,0,0,.3)}
+  .stop .line{flex:1;width:3px;margin:4px 0;border-radius:2px;min-height:26px;
+         background:linear-gradient(180deg,rgba(160,205,255,.55),rgba(255,214,130,.5))}
+  .stop:last-child .line{display:none}
+  .stop.warm .dot{background:linear-gradient(150deg,#ffe08a,#98dd8a);color:#173d1f;
+         box-shadow:0 0 0 5px rgba(255,220,130,.18),0 4px 12px rgba(0,0,0,.3)}
+  .stop-body{flex:1;padding-bottom:20px;min-width:0}
+  .stop-title{display:flex;align-items:baseline;gap:10px;color:#fff;font-size:19px;font-weight:900;
+         letter-spacing:1px;margin-bottom:10px;text-decoration:none}
+  .stop-title .en{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.55);letter-spacing:2px}
+  .stop.warm .stop-title{color:#fff8e8}
+  .chips{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{flex:1;min-width:220px;text-decoration:none;border-radius:13px;padding:13px 16px;
+        background:rgba(255,255,255,.1);border:1px solid rgba(170,210,255,.32);
+        backdrop-filter:blur(3px);transition:transform .15s,background .2s;position:relative}
+  .chip:hover{transform:translateY(-2px);background:rgba(255,255,255,.17)}
+  .chip .k{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:800;color:#fff;letter-spacing:.4px}
+  .chip .k::before{content:"❄";font-size:12px;color:#8fc0f5;flex:none}
+  .chip .d{display:block;font-size:12.5px;color:#a9c6e8;margin-top:4px;font-weight:600}
+  .chip .go{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:16px;color:rgba(255,255,255,.5);font-weight:900}
+  .chip{padding-right:32px}
+  .stop.warm .chip{background:rgba(255,224,150,.12);border-color:rgba(255,214,130,.4)}
+  .stop.warm .chip:hover{background:rgba(255,224,150,.2)}
+  .stop.warm .chip .k{color:#fdf3d7}
+  .stop.warm .chip .k::before{content:"🌱";color:#a4e07e}
+  .stop.warm .chip .d{color:#d6e6ac}
+  /* 雪花飘落 */
+  .toc-snow{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+  .toc-snow i{position:absolute;top:-14px;color:#fff;font-style:normal;opacity:0;
+          animation:tocFall linear infinite;text-shadow:0 0 4px rgba(160,210,255,.55)}
+  @keyframes tocFall{
+    0%{transform:translate(0,-14px) rotate(0deg);opacity:0}
+    12%{opacity:.85}
+    50%{transform:translate(14px,calc(50%)) rotate(110deg)}
+    85%{opacity:.7}
+    100%{transform:translate(-6px,380px) rotate(230deg);opacity:0}
+  }
+  @media (prefers-reduced-motion:reduce){.toc-snow{display:none}}
+  @media(max-width:640px){
+    .toc-h{font-size:15.5px;padding:15px 16px 2px}
+    .toc-path{padding:12px 14px 2px}
+    .stop{gap:12px}
+    .stop .node{width:38px}
+    .stop .dot{width:38px;height:38px;font-size:16px}
+    .stop-body{padding-bottom:14px}
+    .stop-title{font-size:16.5px;margin-bottom:8px}
+    .stop-title .en{font-size:11px}
+    .chip{flex:1 1 100%;min-width:0;padding:11px 30px 11px 13px}
+    .chip .k{font-size:14px}
+    .chip .d{font-size:11.5px}
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <img class="hero-img hero-img-wide" src="hero-cover.jpg" alt="极寒识春系统 · 冬寒未尽，春信已至">
+  <img class="hero-img hero-img-desk" src="hero-desktop.jpg" alt="极寒识春系统 · 冰洞春芽">
+  <img class="hero-img hero-img-tall" src="hero-portrait.jpg" alt="极寒识春系统 · 冰洞春芽">
+  <div class="hero-snow" aria-hidden="true">
+    <i class="near" style="left:4%;font-size:3.4em;animation-duration:14s;animation-delay:-1s"></i>
+    <i class="far"  style="left:10%;font-size:1.7em;animation-duration:19s;animation-delay:-7s"></i>
+    <i class="near rt" style="left:17%;font-size:2.8em;animation-duration:15s;animation-delay:-11s"></i>
+    <i class="far rt" style="left:24%;font-size:1.4em;animation-duration:21s;animation-delay:-4s"></i>
+    <i class="near" style="left:31%;font-size:3.7em;animation-duration:13.5s;animation-delay:-8.5s"></i>
+    <i class="far"  style="left:39%;font-size:1.8em;animation-duration:18s;animation-delay:-2.5s"></i>
+    <i class="near rt" style="left:47%;font-size:3.0em;animation-duration:16s;animation-delay:-13s"></i>
+    <i class="far rt" style="left:55%;font-size:1.5em;animation-duration:20s;animation-delay:-6s"></i>
+    <i class="near" style="left:63%;font-size:3.2em;animation-duration:14.5s;animation-delay:-9.5s"></i>
+    <i class="far"  style="left:71%;font-size:1.6em;animation-duration:19.5s;animation-delay:-3.5s"></i>
+    <i class="near rt" style="left:79%;font-size:3.6em;animation-duration:15.5s;animation-delay:-12s"></i>
+    <i class="far rt" style="left:87%;font-size:1.4em;animation-duration:21s;animation-delay:-5.5s"></i>
+    <i class="near" style="left:94%;font-size:3.0em;animation-duration:14s;animation-delay:-10.5s"></i>
+  </div>
+  <div class="hero-title"><h1>极寒识春系统</h1><p>冬寒未尽 · 春信已至</p></div>
+  <div class="hero-bar"><div class="meta">
+    <div class="meta-card">
+      <div class="meta-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#8fd0f0" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/><path d="M12 2.5v2M21.5 12h-2M12 21.5v-2M2.5 12h2"/></svg></div>
+      <div class="meta-main">
+        <div class="meta-label">数据刷新时间<span class="meta-tag">日线收盘口径</span></div>
+        <div class="meta-time" id="metaTime">正在拉取行情…</div>
+      </div>
+      <div class="meta-age" id="metaAge"><i></i>正在校验</div>
+      <button class="meta-refresh" id="metaRefresh" onclick="loadLive()" title="重新拉取行情" aria-label="重新拉取行情"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M5.6 9A7.5 7.5 0 0 1 19 6.5L20 11M4 13l1 4.5A7.5 7.5 0 0 0 18.4 15"/></svg></button>
+    </div>
+  </div>
+</div></div>
+
+<div class="wrap">
+
+  <div class="banner bad" id="bannerBad"></div>
+  <div class="banner warn" id="bannerWarn"></div>
+
+  <nav class="toc">
+    <div class="toc-snow" aria-hidden="true">
+      <i style="left:6%;font-size:10px;animation-duration:7.5s;animation-delay:0s">❄</i>
+      <i style="left:17%;font-size:7px;animation-duration:9s;animation-delay:2.1s">❄</i>
+      <i style="left:29%;font-size:11px;animation-duration:6.5s;animation-delay:1.2s">❄</i>
+      <i style="left:41%;font-size:8px;animation-duration:10s;animation-delay:3.4s">❄</i>
+      <i style="left:52%;font-size:10px;animation-duration:8s;animation-delay:.7s">❄</i>
+      <i style="left:64%;font-size:7px;animation-duration:11s;animation-delay:2.8s">❄</i>
+      <i style="left:75%;font-size:11px;animation-duration:7s;animation-delay:1.9s">❄</i>
+      <i style="left:86%;font-size:8px;animation-duration:9.5s;animation-delay:4.2s">❄</i>
+      <i style="left:94%;font-size:10px;animation-duration:8.5s;animation-delay:3.1s">❄</i>
+    </div>
+    <div class="toc-h"><span class="snow-ico">🌨️</span>本页目录 · 点击直达对应段落</div>
+    <div class="toc-path">
+      <div class="stop">
+        <div class="node"><div class="dot">壹</div><div class="line"></div></div>
+        <div class="stop-body">
+          <a class="stop-title" href="#sec-l1">第一层 · 跌到什么程度了<span class="en">COLD</span></a>
+          <div class="chips">
+            <a class="chip" href="#sec-l1-a1"><span class="go">›</span><span class="k">依据一：A股近10年历史位置</span><span class="d">（市场跌多深了）</span></a>
+            <a class="chip" href="#fgcard"><span class="go">›</span><span class="k">依据二：恐贪指数</span><span class="d">（情绪有多恐慌）</span></a>
+          </div>
+        </div>
+      </div>
+      <div class="stop warm">
+        <div class="node"><div class="dot">贰</div><div class="line"></div></div>
+        <div class="stop-body">
+          <a class="stop-title" href="#sec-l2">第二层 · 能不能抄底了<span class="en">SPRING</span></a>
+          <div class="chips">
+            <a class="chip" href="#sec-l2-a1"><span class="go">›</span><span class="k">依据一：四大指数</span><span class="d">（能不能抄底，买什么）</span></a>
+            <a class="chip" href="#sec-l2-a2"><span class="go">›</span><span class="k">依据二：熊猫队</span><span class="d">（抄底了吗，买了什么）</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div id="main"><div class="card"><div class="loading">正在计算两层结论…</div></div></div>
+
+  <footer>
+    <b>极寒识春系统</b> · 状态描述与历史统计，不构成投资建议（依据一按 2014 年至今历史大底校准；依据二各指数独立信号表）
+    <div class="frisk">以上内容为AI生成的公开数据整理，仅供参考，不构成任何投资建议。股市有风险，投资决策请自行判断，或咨询持牌证券投资咨询机构。</div>
+  </footer>
+</div>
+
+<script>
+
+/* API 路径自适应：独立域名根路径 /api/，借道入口 /dibu/api/ */
+const API_BASE = (function(){
+  const m = location.pathname.match(/^(.*\/dibu\/)/);
+  return m ? m[1] + "api/" : "/api/";
+})();
+/* 恐贪完整页路径自适应：独立域名 /tools/fg/，借道入口 /dibu/tools/fg/ */
+const FG_BASE = (function(){
+  const m = location.pathname.match(/^(.*\/dibu\/)/);
+  return m ? m[1] + "tools/fg/" : "/tools/fg/";
+})();
+const PANDA_SNAP = "/tools/panda/data/snapshot.js";
+
+const toneName = {good:"✅",wait:"⏳",warn:"🚨",hold:"✋"};
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* 分数 → 温度（纯展示换算，不参与任何判定）
+   锚点：0 分 +20℃ 秋末 / 30 分 0℃ 冰点 / 46 分 -15℃ 华北深冬
+        / 60 分 -30℃ 哈尔滨 / 100 分 -53℃ 漠河，段内线性插值 */
+const TEMP_ANCHORS = [[0,20],[30,0],[46,-15],[60,-30],[100,-53]];
+function tempC(score){
+  const s=Math.max(0,Math.min(100,Number(score)||0));
+  for(let i=1;i<TEMP_ANCHORS.length;i++){
+    const [s0,t0]=TEMP_ANCHORS[i-1], [s1,t1]=TEMP_ANCHORS[i];
+    if(s<=s1) return t0+(t1-t0)*(s-s0)/(s1-s0);
+  }
+  return -53;
+}
+function tempLabel(score){
+  const c=tempC(score), v=Math.abs(c).toFixed(1).replace(/\.0$/,"");
+  return {c:c,
+    label: c>0.05?"零上 "+v+"℃":(c<-0.05?"零下 "+v+"℃":"0℃"),
+    short: c>0.05?"+"+v+"℃":(c<-0.05?"-"+v+"℃":"0℃")};
+}
+/* 把服务端文案里的「总分数值 分」换成温度，其他「分位/分批」等词不动 */
+function tempize(text, score){
+  if(text==null) return "";
+  const exact=String(score).replace(/\./g,"\\.");
+  return String(text).replace(new RegExp(exact+"\\s*分","g"), tempLabel(score).label);
+}
+const VSHORT = {BULL:"可分批试错",BEAR:"别接飞刀",MIXED:"多空交织",WATCH:"只给方向",
+                NONE:"暂无信号",UNAVAILABLE:"数据不可用"};
+/* 「能抄底时买什么」参考入口：跟踪该指数的宽基 ETF 示例（纯展示，只在橙色「能抄底」横幅下出现，代码 2026-11 核对过） */
+const ETF_MAP = {
+  "上证指数":["510140 上证综指ETF","510210 上证指数ETF","510300 沪深300ETF"],
+  "深证成指":["159903 深成ETF","159943 深证成指ETF"],
+  "创业板指":["159915 创业板ETF","159957 创业板ETF华夏"],
+  "中证2000":["563300 中证2000ETF","562660 中证2000ETF华夏"]
+};
+
+function setMeta(data){
+  const stamp = data.updated || "—";
+  document.getElementById("metaTime").textContent = stamp + (data.mode==="manual" ? "（手动输入）" : "");
+  /* 新鲜度灯：服务端时间是北京时间；按日线收盘口径分三档，周末不会误报失效 */
+  const age=document.getElementById("metaAge");
+  let tone="old", label="时间未识别";
+  const m=String(stamp).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if(m){
+    const t=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]-8,+m[5]);
+    const h=(Date.now()-t)/3600000;
+    const ago=h<0?"":h<1?Math.max(1,Math.round(h*60))+"分钟前":
+                 h<48?Math.floor(h)+"小时前":Math.floor(h/24)+"天前";
+    if(h<36){tone="fresh";label="最新收盘";}
+    else if(h<120){tone="stale";label="最近一次收盘";}
+    else {tone="old";label="数据较旧";}
+    if(ago) label += " · "+ago;
+  }
+  age.className="meta-age "+tone;
+  age.innerHTML="<i></i>"+esc(label);
+}
+
+function renderBands(bands, curKey){
+  return '<div class="bands">' + (bands||[]).map(b=>
+    `<div class="band ${b.key===curKey?"on":""}"><b>${esc(b.name)}</b>${esc(tempLabel(b.lo).short)} 起</div>`
+  ).join("") + '</div>';
+}
+
+function renderVerdict(data){
+  const l1=data.layer1, f=data.fusion, t=l1.tier;
+  const pct=Math.max(0,Math.min(100,l1.total));
+  const tp=tempLabel(l1.total);
+  /* 背景只跟温度档位走，fusion 的 level 只保留边框/语气，不改判定 */
+  const tierKey=["WARM","COOL","COLD","FREEZE"].includes(t.key)?t.key:"WARM";
+  document.body.dataset.tier=tierKey;
+  return `<div class="verdict ${esc(f.level)} tier-${tierKey}" id="sec-l1-a1">
+    <div class="v-h2"><span class="step">依据一</span>A股历史位置 · 跌到什么程度了</div>
+    <div class="v-top">
+      <div><div class="v-tier">${esc(t.name)}</div>
+        <div style="font-size:13px;color:#8a7566;margin-top:2px">${esc(t.action)}</div></div>
+      <div class="v-score"><b>${tp.label}</b>市场寒度 · 类比刻度</div>
+    </div>
+    <div class="thermo">
+      <div class="thermo-scale">
+        <div class="bulb"></div>
+        <div class="tube">
+          <div class="mercury" style="width:${pct}%"></div>
+          <div class="needle" style="left:${pct}%" data-v="${tp.label}"></div>
+        </div>
+      </div>
+      <div class="ticks">
+        <span style="left:0%"><b>+20℃</b><i>秋末</i></span>
+        <span style="left:30%"><b>0℃</b><i>冰点</i></span>
+        <span style="left:46%"><b>-15℃</b><i>华北深冬</i></span>
+        <span style="left:60%"><b>-30℃</b><i>哈尔滨</i></span>
+        <span style="left:100%"><b>-53℃</b><i>漠河</i></span>
+      </div>
+      ${renderBands(l1.bands,t.key)}
+    </div>
+    <div class="v-head">${toneName[f.level]||""} ${esc(tempize(f.headline,l1.total))}</div>
+    ${renderColdVerdict(l1)}
+    ${renderCalib(l1.calibration, l1.basis, l1.total)}
+  </div>`;
+}
+
+function dimRow(label,v){
+  const x=Math.max(0,Math.min(100,Number(v)||0));
+  return `<div class="dim"><span>${label}</span><div class="dbar"><i style="width:${x}%"></i></div><b>${Math.round(x)}</b></div>`;
+}
+
+/* 一句话结论：把标定图的答案用文字直接说出来（纯展示，数字全部来自后端 calibration，缺数据时静默隐藏） */
+function renderColdVerdict(l1){
+  const c=l1.calibration, total=Number(l1.total);
+  if(!c||!c.quantiles||!isFinite(total)) return "";
+  const q=c.quantiles;
+  const tl=tempLabel(total);
+  const tierName=(l1.tier&&l1.tier.name)||"—";
+  /* 历史分位：按 P50/P75/P90/P95/max 分段线性插值，算"比多少%的交易日更冷" */
+  const pts=[[0,0],[Number(q.P50)||30.6,50],[Number(q.P75)||46.2,75],[Number(q.P90)||60.5,90],[Number(q.P95)||66.7,95],[Number(q.max)||84.6,99.9]];
+  let pct=null;
+  for(let i=1;i<pts.length;i++){
+    if(total<=pts[i][0]){ pct=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*(total-pts[i-1][0])/(pts[i][0]-pts[i-1][0]); break; }
+  }
+  if(pct==null) pct=99.9;
+  const pTxt=(Math.round(pct*10)/10).toFixed(1).replace(/\.0$/,"");
+  const ar=String(c.anchor_range||"53.71 ~ 84.31").split("~").map(s=>parseFloat(s));
+  const aLo=isFinite(ar[0])?ar[0]:53.7, aHi=isFinite(ar[1])?ar[1]:84.3;
+  const nB=Number(c.anchors)||9;
+  const inBand=total>=aLo&&total<=aHi;
+  const bandTxt=inBand
+    ? `已经落进历史上 <b>${nB}</b> 次真实大底出现过的分数带（<b>${aLo.toFixed(1)} ~ ${aHi.toFixed(1)} 分</b>）`
+    : (total>aHi ? `比历史上 <b>${nB}</b> 次真实大底当时的最高分（${aHi.toFixed(1)} 分）还要冷`
+                 : `还没落进历史上 <b>${nB}</b> 次真实大底出现过的分数带（${aLo.toFixed(1)} ~ ${aHi.toFixed(1)} 分）`);
+  const n=(String(c.sample||"").match(/(\d+)\s*个/)||[,"2876"])[1];
+  return `<div class="cverdict">
+    <div class="cv-hd">一句话结论 · 现在有多冷</div>
+    <p class="cv-main">市场总分 <b>${total}</b> 分，相当于 <b>${tl.label}</b>，处于「<b>${esc(tierName)}</b>」档 —— 比 2014 年以来约 <b>${pTxt}%</b> 的交易日都冷。</p>
+    <p class="cv-sub">放在历史排队里看：${bandTxt}。</p>
+    <p class="cv-note">这只回答「位置够不够冷」，不预测涨跌；能不能动手，往下看第二层：指数能不能碰（依据二）、国家队接没接（依据三）。</p>
+  </div>`;
+}
+
+/* 这条线怎么来的：一张图看懂（数据来自后端 calibration，缺数据时回退文字） */
+function renderCalib(c,fallback,total){
+  if(!c||!c.quantiles) return fallback?esc(fallback):"";
+  const q=c.quantiles;
+  const p50=Number(q.P50)||30.6, p75=Number(q.P75)||46.2, p90=Number(q.P90)||60.5, pMax=Number(q.max)||84.6;
+  const ar=String(c.anchor_range||"53.71 ~ 84.31").split("~").map(s=>parseFloat(s));
+  const aLo=isFinite(ar[0])?ar[0]:53.7, aHi=isFinite(ar[1])?ar[1]:84.3;
+  const nDay=String(c.sample||"").match(/(\d+)\s*个/);
+  const n=nDay?nDay[1]:"2876";
+  const t=Number(total);
+  const hasT=isFinite(t)&&t>0;
+  const tp=Math.max(2,Math.min(98,t));
+  const tTxt=hasT?t.toFixed(1):"";
+  const nA=esc(String(c.anchors||"9"));
+  let todayNote="";
+  if(hasT){
+    if(t>=aLo&&t<=aHi) todayNote=`今天 <b>${tTxt} 分</b> —— 正落在大底分数带里，跟历史上 ${nA} 次大底出现在同一个区间。`;
+    else if(t>aHi) todayNote=`今天 <b>${tTxt} 分</b> —— 比 ${nA} 次大底里最冷的那次还深。`;
+    else todayNote=`今天 <b>${tTxt} 分</b> —— 还没进大底分数带（要 ${aLo.toFixed(1)} 分以上才算历史大底的冷法）。`;
+  }
+  const nowBar1=hasT?`<div class="c-now" style="left:${tp}%"><b${tp>78?' style="transform:translateX(-94%)"':(tp<16?' style="transform:translateX(-6%)"':'')}>今天 ${tTxt} 分</b><i></i></div>`:"";
+  const nowBar2=hasT?`<div class="c-now2" style="left:${tp}%"><span>今天</span></div>`:"";
+  return `<div class="calib">
+    <div class="c-hd">这条线怎么来的 · 一张图看懂</div>
+    <div class="c-line">① ${esc(n)} 个交易日每天打分，从暖到冷排队 —— 三条关卡代表三种不同寒冷程度${hasT?`，<span style="color:#a8240a">红标是今天</span>`:""}</div>
+    <div class="c-bar">
+      <div class="c-tick" style="left:${p50}%"><i></i><b>${p50.toFixed(0)} 分</b></div>
+      <div class="c-tick" style="left:${p75}%"><i></i><b>${p75.toFixed(0)} 分</b></div>
+      <div class="c-tick" style="left:${p90}%"><i></i><b>${p90.toFixed(0)} 分</b></div>
+      <div class="c-tick hi" style="left:${pMax}%"><i></i><b${pMax>76?' style="transform:translateX(-97%)"':(pMax<12?' style="transform:translateX(-3%)"':'')}>最高 ${pMax.toFixed(1)}</b></div>${nowBar1}
+    </div>
+    <div class="c-cols">
+      <div class="c-c1"><b>${p50.toFixed(0)} 分 · 开始转冷</b><span>排在队伍正中间：一半的日子比它暖</span></div>
+      <div class="c-c2"><b>${p75.toFixed(0)} 分 · 冷到位了</b><span>最冷的那四分之一天，从这开始</span></div>
+      <div class="c-c3"><i class="c-flake" style="top:-3px;left:10px;font-size:14px;opacity:.9">❄</i><i class="c-flake" style="top:12px;right:16px;font-size:10px;opacity:.7;animation-delay:.6s">❅</i><i class="c-flake" style="bottom:-5px;left:42%;font-size:18px;opacity:.5;animation-delay:1.1s">❆</i><i class="c-flake" style="bottom:7px;right:7px;font-size:9px;opacity:.65;animation-delay:1.7s">❄</i><i class="c-flake" style="top:6px;left:52%;font-size:8px;opacity:.55;animation-delay:2.2s">❅</i><b>${p90.toFixed(0)} 分 · 冻透了</b><span class="c-note">最冷的一成天，从这开始</span></div>
+    </div>
+    <div class="c-line">② ${nA} 次真实大底验收 —— 它们当时的分数全落在深色带（<b style="color:#173a5e">${aLo.toFixed(1)} ~ ${aHi.toFixed(1)} 分</b>）里</div>
+    <div class="c-bar2">
+      <div class="c-46" style="left:${p75}%"><span>${p75.toFixed(0)} 分线</span></div>
+      <div class="c-band" style="left:${aLo}%;width:${(aHi-aLo).toFixed(1)}%"><span>大底都在这：${aLo.toFixed(1)} ~ ${aHi.toFixed(1)} 分</span></div>${nowBar2}
+    </div>${hasT?`
+    <p class="c-cap" style="margin-top:4px"><span style="color:#a8240a;font-weight:800">📍 今天的读数：</span>${todayNote}</p>`:""}
+  </div>`;
+}
+
+function renderLayer1(l1,sm){
+  const items=Object.entries(l1.indices||{});
+  const smi=(sm&&sm.indices)||{};
+  let cards="";
+  if(items.length){
+    cards='<div class="grid">'+items.map(([n,x])=>{
+      const r=smi[n]||{}, p=r.personality||{}, m=r.metrics||{};
+      const noRev=String(p.boundary||"").indexOf("没有反向信号")>=0;
+      const fired=((r.signals||[])).slice().sort((a,b)=>(b.win||0)-(a.win||0));
+      const revFired=fired.filter(sp=>sp.kind==="red");
+      const g=p.gauge||null, gv=(typeof r.gauge_value==="number")?r.gauge_value:null;
+      let gaugeLine="";
+      if(g&&r.available){
+        if(gv==null) gaugeLine=`<div class="gauge">当前 ${esc(g.label)} 读数取不到，先按没有参考读数处理，不下结论。</div>`;
+        else if(gv<=g.line) gaugeLine=`<div class="gauge">当前 ${esc(g.label)} <b>${gv}</b> ｜ <b>已跌破警戒线 ${g.line}</b> —— ${esc(g.note)}</div>`;
+        else gaugeLine=`<div class="gauge">当前 ${esc(g.label)} <b>${gv}</b> ｜ 警戒线 ${g.line}（还差 ${(gv-g.line).toFixed(1)} 没到）：${esc(g.note)}</div>`;
+      }
+      const row=x=>`<div class="sig ${esc(x.kind)}"><span class="dotx"></span><div style="flex:1">
+        <b>${esc(x.label)}</b><span class="tagx">${x.kind==="red"?"要躲":"已达标"}</span>
+        <div class="snum">历史上这个位置抄底，60 日后 ${x.win}% 反弹（${x.sample} 次）</div>
+      </div></div>`;
+      const good=fired.filter(sp=>sp.kind!=="red"), bad=fired.filter(sp=>sp.kind==="red");
+      const sigBlock=r.available?(fired.length?
+        `<div class="sig-cap">今天跌到的位置（对照历史统计）：</div>`+good.map(row).join("")+bad.map(row).join("")
+        :'<div class="smnone">今天没有跌进任何统计过的位置，继续等。</div>'):
+        `<div class="smnone">🚨 ${esc(r.reason||"信号表暂不可用，先只看寒度分，不下单指数结论")}</div>`;
+      const warnBlock=bad.length?`<div class="warnline">🚨 带「要躲」的是反向位置：历史上跌到这么深，抄底大概率不反弹，管住手。</div>`:"";
+      const metrics=r.available?`<div class="smmetrics">现在跌到哪了（${esc(r.date||"—")} 收盘）：RSI <b>${m.rsi14}</b> · 破年线 ${m.below_ma250}% · 回撤 ${m.drawdown}% · 当日 ${m.day_change}% · 连跌 ${m.consecutive_down_days} 日 · 量比 ${m.volume_ratio}
+        ${r.proxy?`<br><span style="color:#a8240a">⚠️ 小盘代跑：${esc(r.proxy)}（信号表原为真实中证2000 回测）</span>`:""}</div>`:"";
+      const pill=r.available?`<span class="vpill ${esc(r.tone||"muted")}">${esc(VSHORT[r.verdict]||r.verdict_text||"—")}</span>`:"";
+      return `
+      <div class="idx">
+        <div class="idx-h"><b>${esc(n)}</b>${pill}<span class="w">权重 ${x.weight}%</span></div>
+        ${p.tag?`<div class="ptag">本指数历史上${esc(p.tag)}</div>`:""}
+        <div class="chill">${x.chill}<small>寒度分 / 100</small></div>
+        ${dimRow("回撤幅度",x.drawdown)}
+        ${dimRow("历史位置",x.position)}
+        ${dimRow("恐慌分",x.panic)}
+        ${metrics}
+        ${gaugeLine}
+        ${sigBlock}
+        ${warnBlock}
+        ${(function(){
+        const best=good[0];
+        if(revFired.length) return `<div class="vb bear"><i class="sf" style="left:6%;font-size:10px;animation-duration:5.2s">❄</i><i class="sf" style="left:22%;font-size:7px;animation-duration:4.4s;animation-delay:.9s">❅</i><i class="sf" style="left:38%;font-size:12px;animation-duration:6s;animation-delay:1.6s">❆</i><i class="sf" style="left:57%;font-size:8px;animation-duration:4.8s;animation-delay:.4s">❄</i><i class="sf" style="left:74%;font-size:11px;animation-duration:5.6s;animation-delay:2.1s">❅</i><i class="sf" style="left:90%;font-size:9px;animation-duration:4.2s;animation-delay:1.2s">❆</i><b><i class="pulse"></i>🚨 今天跌到要躲的位置了</b><span>${revFired.map(sp=>esc(sp.label)+"（历史上这里抄底 60 日后只有 "+sp.win+"% 反弹）").join("、")} —— ${esc(p.boundary||"")}，跌太深的位置不能抄底，管住手。</span></div>`;
+        if(best) return `<div class="vb bull"><b><i class="pulse"></i>✅ 今天跌到能抄底的位置了</b><span>${esc(best.label)} 已达标 · 历史上这里抄底，60 日后 ${best.win}% 反弹（${best.sample} 次）${noRev?" · 这个指数跌得越深，反弹概率越大":""} · 可分批试错，别一把梭。</span></div>`;
+        return `<div class="vb idle"><b>⏳ 今天没跌进任何统计位置</b><span>${p.boundary?esc(p.boundary)+" —— 跌太深的位置不能抄底，继续等。":"继续等位置。"}</span></div>`;
+      })()}
+      </div>`;}).join("")+'</div>';
+  }else{
+    cards='<div style="font-size:13px;color:var(--muted)">手动输入模式：直接给总分，不展开四指数明细。</div>';
+  }
+  return `<div class="card" id="sec-l2-a1">
+    <h2><span class="step">依据一</span>四大指数（能不能抄底，买什么）</h2>
+    <p class="sub">寒度分按「回撤幅度 40 + 历史位置 40 + 恐慌分 20」打，再按大盘 30/30、弹性指数 20/20 汇成总分；每个指数下面还提前统计好「跌到哪些位置、抄底 60 日后反弹的概率」——读数落进去标「已达标」，要躲的标「要躲」。<b>寒度说有多冷，信号说能不能碰，两套口径不相加。</b></p>
+    ${(sm&&sm.summary)?`<div class="smhead">今天：${esc(sm.summary.headline||"—")} ｜ 数据截至 ${esc(sm.as_of||"—")}</div>`:""}
+    ${cards}
+    ${(sm&&sm.basis)?`<div class="basis"><b>信号表怎么来的：</b>${esc(sm.basis)} 胜率全是历史回测的固定统计，不随行情变。<b>它和依据一不相加</b>：一个说大环境有多冷，一个说哪个指数能碰。</div>`:""}
+  </div>`;
+}
+
+/* 熊猫队概要：原生渲染快照聚合（无内嵌滚动），明细看下方折叠表 */
+function loadPandaSummary(core){
+  const el=document.getElementById("psum");
+  if(!el) return;
+  const fail=()=>{
+    el.innerHTML=`<div class="psum-load">🚨 熊猫队快照暂时没取到，稍后刷新页面再试。</div>`;
+    const pb=document.getElementById("plist");
+    if(pb) pb.innerHTML=`<div class="plist-h">📋 如果可以抄底 · 国家队重点关注指数名单</div><div class="plist-load">🚨 名单暂时没取到，稍后刷新页面再试。</div>`;
+  };
+  const sc=document.createElement("script");
+  sc.src=PANDA_SNAP+(PANDA_SNAP.includes("?")?"&":"?")+"t="+Date.now();
+  sc.onload=function(){
+    try{
+      const d=window.SNAPSHOT;
+      if(!d||!d.items||!d.items.length){fail();return;}
+      let amt=0,net=0,wsum=0,avg=0;
+      for(const it of d.items){
+        amt+=it.amount_yi||0;
+        avg+=it.avg20_yi||0;
+        const tot=(it.outer_lots||0)+(it.inner_lots||0);
+        if(tot>0) net+=((it.outer_lots-it.inner_lots)/tot)*(it.amount_yi||0);
+        wsum+=(it.pct||0)*(it.amount_yi||0);
+      }
+      const pctW=amt>0?wsum/amt:null;
+      const ratio=avg>0?amt/avg:0;
+      /* fail-closed：快照缺20日均额时不下「上班/没上班」结论，只展示原始数据 */
+      let vTxt,vColor,noRatio=false,noRatioNote="";
+      if(avg<=0){
+        vTxt="快照缺20日均额 · 今天先不下结论";vColor="#6b7f9c";
+        noRatio=true;
+        noRatioNote=`<div class="psum-warn">🚨 跟踪器这轮快照没算出20日平均成交额，放量倍数和「上班判定」先空着——成交额、净买入、涨跌照常看。过几分钟刷新页面，等下一轮快照补上再下结论。</div>`;
+      }
+      else if(ratio>=1.8&&net>0){vTxt="大概率上班 · 强信号";vColor="#e23a0e";}
+      else if(ratio>=1.3){vTxt="有上班迹象 · 中信号";vColor="#c07a00";}
+      else{vTxt="没看出上班迹象 · 弱";vColor="#6b7f9c";}
+      const f=(x,d2)=>x.toLocaleString("zh-CN",{minimumFractionDigits:d2==null?1:d2,maximumFractionDigits:d2==null?1:d2});
+      /* 总结论：把抓到的数字连成一句白话，只警示不成定论；缺20日均额时不出 */
+      let concl="";
+      if(avg>0){
+        /* 关键数字加 <b> 放大（纯展示，数值口径不变） */
+        if(ratio>=1.8&&net>0){
+          concl=`熊猫队今天真金白银进场了：成交额放到平时的 <b>${f(ratio,1)} 倍</b>，还净买入 <b>${f(net,1)} 亿</b>——大盘越跌越有人接。不过这只是「有人在护盘」的迹象，不是涨跌定论，动不动手仍按第一层的档位来。`;
+        }else if(ratio>=1.3){
+          concl=`有点上班的迹象，但力度还不够大：成交额是平时的 <b>${f(ratio,1)} 倍</b>，${net>=0?`净买入 <b>${f(net,1)} 亿</b>`:`净卖出 <b>${f(Math.abs(net),1)} 亿</b>`}。先记下今天的动作，等下一轮快照再确认。`;
+        }else{
+          concl=`今天没看出大动作：成交额只有平时的 <b>${f(ratio,1)} 倍</b>，${net>=0?`净买入 <b>${f(net,1)} 亿</b>`:`净卖出 <b>${f(Math.abs(net),1)} 亿</b>`}，池子整体${pctW==null?"":(pctW>=0?`涨 <b>${f(pctW,1)}%</b>`:`跌 <b>${f(Math.abs(pctW),1)}%</b>`)}。就当🐼今天休假，继续等明显的放量再来。`;
+        }
+      }
+      /* 丰富结论：最近几次护盘 + 今天能不能抄底。只读接口已有字段，不新增任何判定 */
+      let histHtml="",ansHtml="";
+      const L2=(core&&core.layer2)||{}, FU=(core&&core.fusion)||{}, SM=(core&&core.signal_map)||{};
+      const supEvs=(L2.events||[]).filter(e=>e.verdict==="SUPPORT").slice(-4).reverse();
+      if(supEvs.length){
+        const td=String(d.trade_date||"");
+        const dayDiff=dt=>{
+          if(!/^\d{8}$/.test(td)||!/^\d{4}-\d{2}-\d{2}$/.test(dt)) return "";
+          const a=Date.parse(td.slice(0,4)+"-"+td.slice(4,6)+"-"+td.slice(6,8)), b=Date.parse(dt);
+          const n=Math.round((a-b)/86400000);
+          return n>0?n+" 天前":(n===0?"今天":"");
+        };
+        const rows=supEvs.map(e=>`<div class="ph-r"><b>${esc(e.date)}</b><span>冰底放量 ${e.ratio==null?"—":f(e.ratio,2)}× · 距 250 日低点 +${e.pos_gain==null?"—":f(e.pos_gain,1)}%</span><small>${dayDiff(e.date)}</small></div>`).join("");
+        histHtml=`<div class="psum-hist"><b>🕮 这轮最近几次护盘（冰底放量候选信号）</b>${rows}
+          <div class="ph-note">离今天最近的一次是 ${esc(supEvs[0].date)}。这类「离 250 日低点 5% 以内放量」的历史信号共 27 次，后 60 日中位 +3.69%、66.7% 上涨——是候选信号，不是必然上涨，也不预测这次。</div></div>`;
+      }
+      if(FU.level){
+        const tierName=((core&&core.layer1&&core.layer1.tier)||{}).name||"";
+        const ratioT=(L2.ratio_today==null?"—":f(L2.ratio_today,2)+"×");
+        const plan={good:"两层对上了，可以开始一小笔一小笔试错，别一次打满。",wait:"别追，等下一次冰底放量再谈动手。",hold:"只记录，不动手；等第一层自己冷下来。",warn:"别把放量当利好，收手观望，等位置重新转明。"}[FU.level]||"";
+        const bulls=(SM.summary&&SM.summary.bulls)||[], revs=(SM.summary&&SM.summary.reverse_all)||[];
+        /* 能碰的位置改成印章式色块：能碰=红（A股机会色），要躲=绿（A股规避色）。口径照旧只读 bulls/revs */
+        let idxHtml="";
+        if(bulls.length) idxHtml=`<div class="a-idx ok"><span class="ai-cap">✅ 跌进能碰的位置</span><span class="ai-chips">${bulls.map(n=>`<i>${esc(n)}</i>`).join("")}</span></div>`;
+        else if(revs.length) idxHtml=`<div class="a-idx bad"><span class="ai-cap">⛔ 没有指数跌进能碰的位置</span><span class="ai-sub">${revs.map(esc).join("、")} 还踩在自己的反向位置上，别碰。</span></div>`;
+        /* 印章判决：只按 fusion.level 取固定文案与配色，不新增任何判定 */
+        const STAMP={
+          good:{t:"可以动手",s:"小笔试错",ico:"✅"},
+          wait:{t:"别追",s:"等下一次",ico:"✋"},
+          hold:{t:"先等等",s:"只记录",ico:"⏸"},
+          warn:{t:"收手",s:"观望为主",ico:"⛔"}
+        }[FU.level]||{t:"观望",s:"先不动手",ico:"⏸"};
+        ansHtml=`<div class="acard ${esc(FU.level)}">
+          <div class="a-bar"></div>
+          <div class="a-labelrow"><span class="a-label">🎯 今天适合抄底吗</span><button class="a-lock" onclick="loadLive()" title="重新拉取行情，刷新今日最新信号">🔒 今日最新信号 · 点击查看</button></div>
+          <div class="picks-lockwrap soft cardlock" id="cardLock">
+            <div class="picks-blur">
+              <div class="a-top">
+                <div class="a-stamp"><span class="a-ico">${STAMP.ico}</span><b>${STAMP.t}</b><small>${STAMP.s}</small></div>
+                <div class="a-main">
+                  <div class="a-head">${esc(FU.headline||"")}</div>
+                  <div class="a-plan">${esc(plan)}</div>
+                </div>
+              </div>
+              <div class="a-grid">
+                <div><small>大环境</small><b>${esc(tierName||"—")}</b></div>
+                <div><small>收盘放量</small><b>${ratioT}</b></div>
+                <div><small>能碰的位置</small><b>${bulls.length?bulls.map(esc).join("、"):(revs.length?"都别碰":"—")}</b></div>
+              </div>
+              ${concl?`<div class="a-snap"><span class="as-cap">📌 今天盘面读数</span><p>${concl}</p></div>`:""}
+              ${idxHtml}
+            </div>
+            <div class="picks-lockov">
+              <button class="picks-lockbtn" onclick="revealCardLock()">🔒 点击查看 · 今天能不能抄底</button>
+              <span class="picks-locksub">这部分是重点内容 · 点一下查看最新国家队情况</span>
+            </div>
+          </div>
+          <div class="a-foot">判定只认收盘日线；上面的快照是盘中累计成交额，对比的是全天 20 日均额，盘中倍数天然偏低，不能拿来当「今天没护盘」的定论。真要动手仍按第一层档位 + 一小笔一小笔，不预测涨跌。</div></div>`;
+      }
+      el.innerHTML=`
+        <div class="psum-h">🐼 熊猫队ETF跟踪器 · 今天国家队上班了吗<span class="ptag">快照 ${esc(String(d.trade_date||"").replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"))} · 生成 ${esc(d.generated_at||"")}</span></div>
+        <div class="psum-b">
+          <div class="psum-v"><b style="color:${vColor}">${vTxt}</b>
+            <div class="r"><b>${noRatio?"—":f(ratio,2)+"×"}</b><small>${noRatio?"缺20日均额，算不出":"较20日均额（阈值 1.8×）"}</small></div></div>
+          <div class="psum-g">
+            <div><small>熊猫队合计成交额</small><b>${f(amt,1)} 亿</b></div>
+            <div><small>成交额放大倍数</small><b>${noRatio?"—":f(ratio,2)+"×"}</b></div>
+            <div><small>合计主动净买入</small><b class="${net>=0?"up":"dn"}">${net>=0?"+":""}${f(net,2)} 亿</b></div>
+            <div><small>池内加权涨跌</small><b class="${pctW==null?"":(pctW>=0?"up":"dn")}">${pctW==null?"—":(pctW>=0?"+":"")+f(pctW,2)+"%"}</b></div>
+          </div>
+          ${ansHtml||(concl?`<div class="psum-sum">📌 ${concl}</div>`:"")}
+          ${histHtml}
+          ${noRatio?"":`<div class="psum-legend">
+            <span><i style="background:#e23a0e"></i>≥1.8× 且净买入为正 → 强信号（大概率上班）</span>
+            <span><i style="background:#f0a13a"></i>≥1.3× 或方向偏弱 → 中信号（有迹象）</span>
+            <span><i style="background:#b9b0a5"></i>&lt;1.3× → 弱（没看出上班）</span>
+          </div>`}
+          ${noRatioNote}
+        </div>`;
+      renderPandaList(d);
+    }catch(e){fail();}
+  };
+  sc.onerror=fail;
+  document.head.appendChild(sc);
+}
+
+function renderBridge(br){
+  if(!br) return "";
+  return `<div class="bridge ${esc(br.tone||"muted")}"><i>第二层 · 依据一 · 对第一层的总结 →</i>${esc(br.text)}</div>`;
+}
+
+/* 「今天能抄底的指数 · 买什么」独立板块：只列橙色「能抄底」的指数与其跟踪 ETF；没有就不出这块 */
+function renderEtfPicks(data){
+  const sm=data.signal_map, l1=data.layer1;
+  if(!sm || !sm.available || !sm.indices || !l1 || !l1.indices) return "";
+  const picks=[];
+  for(const [n,x] of Object.entries(l1.indices)){
+    const r=sm.indices[n]||{};
+    if(!r.available) continue;
+    const fired=(r.signals||[]).slice().sort((a,b)=>(b.win||0)-(a.win||0));
+    if(fired.some(sp=>sp.kind==="red")) continue;   /* 有「要躲」就不列 */
+    const best=fired.find(sp=>sp.kind!=="red");
+    if(!best) continue;
+    picks.push({n,best,etfs:ETF_MAP[n]||[]});
+  }
+  if(!picks.length) return "";
+  return `<div class="picks">
+    <div class="picks-h">
+      <i class="sf" style="left:6%;font-size:13px;animation-duration:4.2s">❄</i>
+      <i class="sf" style="left:18%;font-size:9px;animation-duration:5.6s;animation-delay:.8s">❅</i>
+      <i class="sf" style="left:34%;font-size:11px;animation-duration:4.8s;animation-delay:1.6s">❆</i>
+      <i class="sf" style="left:56%;font-size:9px;animation-duration:6s;animation-delay:.4s">❄</i>
+      <i class="sf" style="left:72%;font-size:12px;animation-duration:4.5s;animation-delay:2.2s">❅</i>
+      <i class="sf" style="left:88%;font-size:10px;animation-duration:5.2s;animation-delay:1.2s">❆</i>
+      💬 今天能抄底的指数，买什么<span class="ptag">参考选项 · 不是依据</span>
+    </div>
+    <p class="picks-sub">跟上面对应指数的跟踪工具。带「要躲」和没跌进统计位置的指数，不列在这里。</p>
+    <div class="picks-lockwrap" id="picksLock">
+      <div class="picks-blur">
+        ${picks.map(p=>`
+        <div class="pickrow">
+          <div class="pk-idx">${esc(p.n)}</div>
+          <div class="pk-body">
+            <div class="pk-why">为什么能抄：<b>${esc(p.best.label)}</b> 已达标 · 历史上这里抄底，60 日后 <span class="win">${p.best.win}% 反弹</span>（${p.best.sample} 次）</div>
+            <div class="pk-etfs">${p.etfs.map(c=>`<code>${esc(c)}</code>`).join("")}</div>
+          </div>
+        </div>`).join("")}
+      </div>
+      <div class="picks-lockov">
+        <button class="picks-lockbtn" onclick="revealPicks()">🔒 点击查看完整名单</button>
+        <span class="picks-locksub">今天哪些指数能抄、买什么 —— 点开即见今日最新信号</span>
+      </div>
+    </div>
+    <p class="picknote">同一指数下有多家产品，挑规模大、费率低的即可；这些只是跟踪工具的参考选项，不是推荐某只基金。分批、按纪律，买卖点跟着信号走。</p>
+  </div>`;
+}
+function revealPicks(){
+  const w=document.getElementById("picksLock");
+  if(w) w.classList.add("open");
+}
+function revealSnap(){
+  const w=document.getElementById("snapLock");
+  if(w) w.classList.add("open");
+}
+function revealCardLock(){
+  const w=document.getElementById("cardLock");
+  if(w) w.classList.add("open");
+}
+window.revealPicks=revealPicks;
+
+function renderLayer2(l2){
+  const evs=l2.events||[];
+  const list=evs.length? '<ul class="ev">'+evs.slice().reverse().map(e=>`
+      <li class="${esc(e.tone||"muted")}">
+        <div><span class="ev-d">${esc(e.date)}</span>
+          <span class="ev-n">${e.ratio}× 放量 · 位置 +${e.pos_gain==null?"—":e.pos_gain}%</span></div>
+        <span class="ev-l">${esc(e.label)}</span>
+      </li>`).join("")+'</ul>'
+    : '<div style="font-size:13px;color:var(--muted)">该回看窗口内没有放量事件。</div>';
+  return `<div class="card" id="sec-l2-a2">
+    <h2><span class="step">依据二</span>熊猫队（抄底了吗，买了什么）</h2>
+    <p class="sub">宽基 ETF 池成交额异动代理。放量只是「有人动过」，不等于净买入；位置不同，同一动作结论相反。</p>
+    <div class="psum" id="psum"><div class="psum-load">⏳ 正在读取熊猫队今日快照…</div></div>
+    <div style="font-size:14px;font-weight:700;margin:14px 0 6px">最近 ${evs.length} 次放量事件</div>
+    ${list}
+    <div class="posmap">
+      <div class="posmap-h">放量动作，位置不同结论相反<small>距 250 日低点越往上，越要收着看</small></div>
+      <div class="pm-cols">
+        <div class="pm pm-good">
+          <div class="pm-top"><span class="pm-pct">≤5%</span><span class="pm-tag">冰底</span></div>
+          <div class="pm-h">距 250 日低点 5% 以内放量</div>
+          <div class="pm-v">托底 · 春机候选</div>
+          <div class="pm-d">历史 27 次，后 60 日中位 <b>+3.69%</b>、胜率 <b>66.7%</b>——四组里最稳的。</div>
+        </div>
+        <div class="pm pm-mid">
+          <div class="pm-top"><span class="pm-pct">5–15%</span><span class="pm-tag">反弹初</span></div>
+          <div class="pm-h">刚离开底部就放量</div>
+          <div class="pm-v">只观察 · 不下结论</div>
+          <div class="pm-d">这一档放量只观察，不下结论——位置不上不下，没有稳定答案。</div>
+        </div>
+        <div class="pm pm-bad">
+          <div class="pm-top"><span class="pm-pct">&gt;15%</span><span class="pm-tag">涨过头</span></div>
+          <div class="pm-h">涨超 15% 还在反复放量</div>
+          <div class="pm-v">派发嫌疑 · 先按警示看</div>
+          <div class="pm-d">🚨 两次实证结论不一致（中位收益接近 0），<b>只作风险提示，不写成定论</b>。</div>
+        </div>
+      </div>
+      <div class="pm-foot">时间口径统一为<b>日线收盘</b>；页面上两层的数字来自同一天收盘，不是盘中同时点。</div>
+    </div>
+    <div class="plist" id="plist"><div class="plist-load">⏳ 正在读取国家队重点关注名单…</div></div>
+  </div>`;
+}
+
+/* 国家队重点关注名单：复用主页面已加载的本地快照，折叠展示，点 ETF 进详情页看估值 */
+function renderPandaList(d){
+  const box=document.getElementById("plist");
+  if(!box) return;
+  const SEAL=`<svg viewBox="0 0 24 24" fill="none" stroke="#7a1017" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11"/><path d="M12 5.5 9.5 7.5M12 5.5l2.5 2M12 18.5l-2.5-2M12 18.5l2.5-2M5.2 8.2l3.3.1M5.2 15.8l3.3-.1M18.8 8.2l-3.3.1M18.8 15.8l-3.3-.1"/></svg>`;
+  const DOSSIER=`<svg viewBox="0 0 24 24" fill="none" stroke="#f6dc9f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2h5.5A2.5 2.5 0 0 1 20 9.5v8A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 10h16"/><path d="M8 14h8M8 17h5"/></svg>`;
+  const headHtml=`<div class="plist-h"><span class="plist-seal">${SEAL}</span><span class="plist-htxt"><span class="plist-kicker">如果可以抄底</span><span class="plist-title">国家队重点关注指数名单</span></span></div>`;
+  const fail=()=>{box.innerHTML=headHtml+`<div class="plist-load">🚨 名单暂时没取到，稍后刷新页面再试。</div>`;};
+  if(!d||!d.items||!d.items.length){fail();return;}
+  const items=d.items.filter(it=>it.group==="core").sort((a,b)=>(b.huijin_yi||0)-(a.huijin_yi||0));
+  if(!items.length){fail();return;}
+  const f=(x,n)=>Number(x||0).toLocaleString("zh-CN",{minimumFractionDigits:n,maximumFractionDigits:n});
+  const sg=x=>(x>0?"+":"")+f(x,2);
+  const cls=x=>x>0?"up":(x<0?"dn":"mut");
+  const spark=hist=>{
+    if(!hist||!hist.length) return "";
+    const w=76,h=22,vals=hist.map(x=>x.amount_yi||0),mx=Math.max.apply(null,vals)||1,bw=w/vals.length;
+    const bars=vals.map((v,i)=>{
+      const bh=Math.max(1.2,v/mx*h),last=(i===vals.length-1);
+      return `<rect fill="${last?"#e23a0e":"#b9cde3"}" x="${(i*bw).toFixed(1)}" y="${(h-bh).toFixed(1)}" width="${Math.max(1.2,bw-1).toFixed(1)}" height="${bh.toFixed(1)}"/>`;
+    }).join("");
+    return `<svg class="pl-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="近30日成交额">${bars}</svg>`;
+  };
+  const rowsHtml=items.map(it=>{
+    const ratio=(it.avg20_yi||0)>0?(it.amount_yi||0)/it.avg20_yi:0;
+    const tot=(it.outer_lots||0)+(it.inner_lots||0);
+    const net=tot>0?((it.outer_lots-it.inner_lots)/tot)*(it.amount_yi||0):0;
+    return `<tr onclick="location.href='/tools/panda/detail.html?code=${encodeURIComponent(it.code)}'" title="点进去看这只 ETF 的估值高低、份额变化">`+
+      `<td><span class="pl-name"><a href="/tools/panda/detail.html?code=${encodeURIComponent(it.code)}" onclick="event.stopPropagation()">${esc(it.name)}</a></span><span class="pl-chip">国家队</span><div class="pl-code">${esc(it.code)}</div></td>`+
+      `<td class="mut">${esc(it.index||"")}</td>`+
+      `<td>${f(it.mktcap_yi,1)}</td>`+
+      `<td>${f(it.amount_yi,2)}</td>`+
+      `<td class="pl-ratio ${ratio>=1.8?"hot":""}">${f(ratio,2)}×</td>`+
+      `<td class="${cls(net)}">${sg(net)}</td>`+
+      `<td class="${cls(it.pct)}">${sg(it.pct||0)}%</td>`+
+      `<td>${f(it.shares_yi,1)}</td>`+
+      `<td>${spark(it.hist)}</td>`+
+      `<td>${f(it.huijin_yi,1)}</td>`+
+    `</tr>`;
+  });
+  const SHOW_FIRST=4;
+  const headRows=rowsHtml.slice(0,SHOW_FIRST).join("");
+  const restRows=rowsHtml.slice(SHOW_FIRST).join("");
+  const lockRow=restRows?`<tbody class="pl-lockrow"><tr><td colspan="10" class="pl-lockcell" onclick="revealPlList(this)"><i>🔒</i>已展示前 ${Math.min(SHOW_FIRST,items.length)} 只 · 点开查看全部（剩余 ${items.length-SHOW_FIRST} 只）</td></tr></tbody><tbody id="plRest" hidden>${restRows}</tbody>`:"";
+  box.innerHTML=`
+    <div class="plist-h"><span class="plist-seal">${SEAL}</span><span class="plist-htxt"><span class="plist-kicker">如果可以抄底</span><span class="plist-title">国家队重点关注指数名单</span></span><span class="ptag"><span class="ptag-full">${items.length} 只 · 2025 年报实名披露</span><span class="ptag-mini">${items.length} 只 · 年报</span></span></div>
+    <details class="plist-d">
+      <summary>
+        <span class="pcta-icon">${DOSSIER}</span>
+        <span class="pcta-body"><span class="pcta-title">📋 点开这份名单 · ${items.length} 只核心 ETF</span><span class="pcta-sub pcta-alert">🚨 每只 ETF 的估值高低，点进去就能看：看它现在贵不贵、份额是在加还是在减——名单只告诉你「买什么」，估值告诉你「现在贵不贵」。</span><span class="pcta-names">${items.slice(0,3).map(it=>`<span class="pcta-name">${esc(it.name)}</span>`).join("")}${items.length>3?`<span class="pcta-name lock" onclick="event.preventDefault();event.stopPropagation();this.closest('details').setAttribute('open','')">🔒 剩余 ${items.length-3} 只 · 点开查看完整名单</span>`:""}</span></span>
+        <span class="pcta-btn"><span class="pcta-open">🔒 展开名单 ›</span><span class="pcta-close">收起名单 ⌃</span></span>
+      </summary>
+      <div class="plist-scroll">
+        <table>
+          <thead><tr><th>ETF</th><th>跟踪指数</th><th>规模(亿)</th><th>成交额(亿)</th><th>较20日均</th><th>主动净买入</th><th>涨跌</th><th>份额(亿份)</th><th>近30日成交额</th><th>汇金持仓(亿份)</th></tr></thead>
+          <tbody>${headRows}</tbody>
+          ${lockRow}
+        </table>
+      </div>
+      <div class="plist-swipe">← 手机可左右滑动看全部列 →</div>
+      <p class="plist-note">「主动净买入」是按逐笔买卖方向推算的盘中指标，不是资金净流入、也不代表国家队真的买了多少钱；汇金持仓是 2025 年报的历史快照。名单为绝版数据，只作观察，不构成推荐。</p>
+    </details>`;
+  function revealPlList(cell){
+    const rest=document.getElementById("plRest");
+    if(rest) rest.hidden=false;
+    const lock=document.querySelector(".pl-lockrow");
+    if(lock) lock.remove();
+  }
+  window.revealPlList=revealPlList;
+}
+
+function renderTail(data){
+  const d=(data.discipline||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  const c=(data.caveats||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  const total=(data.layer1&&data.layer1.total);
+  const tp=tempLabel(total==null?0:total);
+  const tempnote = total==null ? "" : `<div class="tempnote">
+      <div class="tn-h">温度口径 · 分数在这里可查</div>
+      <p>本页温度是<b>市场寒度的类比刻度</b>，不是真实气温，也不代表指数还会跌多少，<b>不预测涨跌</b>。液柱越满只说明越冷。</p>
+      <p>换算锚点（段内线性插值）：<b>0 分 +20℃</b> 秋末 ／ <b>30 分 0℃</b> 冰点 ／ <b>46 分 -15℃</b> 华北深冬 ／ <b>60 分 -30℃</b> 哈尔滨 ／ <b>100 分 -53℃</b> 漠河级极寒。</p>
+      <p>今日寒度总分 <b>${total} 分</b> → <b>${tp.label}</b>。四档阈值 0/30/46/60 与权重 30/30/20/20 均未改动，只是换了读数单位。</p>
+      <p>下方四指数明细卡里的「寒度分」是打分过程量（回撤 40 + 历史位置 40 + 恐慌 20，再按权重汇总），保留分数以便逐项核对。</p>
+    </div>`;
+  return `<div class="card" id="sec-rules">
+    <details><summary>口径与免责（请务必看完）</summary>
+      ${tempnote}
+      <div style="font-size:12.5px;font-weight:800;color:#173a5e;margin:12px 0 2px">完整口径清单 · 共 ${(data.caveats||[]).length} 条</div>
+      <ul class="cav" style="margin-top:6px">${c}</ul>
+    </details>
+  </div>`;
+}
+
+function showUnavailable(msg){
+  delete document.body.dataset.tier;
+  document.getElementById("bannerBad").style.display="block";
+  document.getElementById("bannerBad").innerHTML =
+    "🚨 <b>行情数据不可用，本时段不给任何结论。</b><br>" +
+    "<span style='font-size:13px;font-weight:400'>"+esc(msg||"数据源暂时取不到，系统已停止出信号，避免拿空数据误导。")+
+    "</span><br><span style='font-size:13px;font-weight:400'>可稍后重试。</span>";
+  document.getElementById("main").innerHTML =
+    '<div class="card"><div style="font-size:17px;font-weight:700;color:var(--red)">结论区已关闭</div>'+
+    '<p style="font-size:14px;color:var(--muted);margin:6px 0 0">没有真实行情，就不出总分、不出档位、不出动作。这是刻意的。</p>'+
+    '<button class="btn btn-p" style="margin-top:10px" onclick="loadLive()">重新拉取行情</button></div>'+
+    renderTail({discipline:[
+      "天不冷，不动手。第一层没到「冷到位了」，第二层再热闹也只当看热闹。",
+      "够了也只分批。就算两层都齐了，也是一小笔一小笔试，不一次打满。",
+      "涨上来了别追。位置高了还在放量，先当派发看，宁可错过不可接错。",
+      "每次都留痕。记下当天总分、放量倍数、位置，过 20 天再回头对一对。"]});
+}
+
+function render(data){
+  document.getElementById("bannerBad").style.display="none";
+  const warn=document.getElementById("bannerWarn");
+  if(data.status==="degraded"){
+    warn.style.display="block";
+    warn.innerHTML="⚠️ <b>部分行情源不可用，本页为降级数据</b>，仅供参考，请勿据此动手。";
+  }else warn.style.display="none";
+
+  if(data.no_signal || data.error || !data.layer1 || !data.fusion){
+    showUnavailable(data.error || "数据源返回不完整");
+    setMeta(data);
+    return;
+  }
+  setMeta(data);
+  document.getElementById("main").innerHTML =
+    `<div class="layer-h" id="sec-l1"><span class="no">第一层</span>跌到什么程度了<small>依据一：A股近10年历史位置（市场跌多深了）；依据二：恐贪指数（情绪有多恐慌）</small></div>` +
+    renderVerdict(data) +
+    `<div class="card" id="fgcard"><div class="psum-load">⏳ 正在读取恐贪数据…</div></div>` +
+    `<div class="layer-h" id="sec-l2"><span class="no">第二层</span>能不能抄底了<small>依据一：四大指数（能不能抄底，买什么）；依据二：熊猫队（抄底了吗，买了什么）</small></div>` +
+    renderBridge(data.bridge) +
+    renderLayer1(data.layer1, data.signal_map) +
+    renderEtfPicks(data) +
+    renderLayer2(data.layer2) +
+    renderTail(data);
+  loadPandaSummary(data);
+  loadFearGreed();
+}
+
+/* 依据二：恐贪指数（韭圈官方日频 × 分钟级实时情绪温度），客户端直连，fail-closed */
+const FG_ZONES=[
+  {min:0,max:20,name:"极度恐惧",color:"#0e8f5e"},
+  {min:20,max:40,name:"恐惧",color:"#5fb87a"},
+  {min:40,max:60,name:"中性",color:"#d4a947"},
+  {min:60,max:80,name:"贪婪",color:"#e8802e"},
+  {min:80,max:101,name:"极度贪婪",color:"#d43a2f"}
+];
+function fgZone(v){for(const z of FG_ZONES){if(v<z.max)return z;}return FG_ZONES[4];}
+/* 依据二：完整恐贪系统整页内嵌（同源 iframe，源码照搬不改） */
+function loadFearGreed(){
+  const el=document.getElementById("fgcard");
+  if(!el) return;
+  el.innerHTML=`
+    <h2><span class="step">依据二</span>恐贪指数 · 市场情绪有多恐慌</h2>
+    <div class="fg-embed"><iframe id="fgFrame" class="fg-embed-frame" src="${FG_BASE}" title="恐贪指数仪表盘"></iframe></div>`;
+  const frame=document.getElementById("fgFrame");
+  if(!frame) return;
+  let lastH=0;
+  const fit=()=>{try{
+    const d=frame.contentDocument;
+    if(d&&d.body&&d.body.scrollHeight>200){
+      /* 只认 body.scrollHeight：内嵌页悬浮按钮(字号)是 position:fixed，
+         Blink 会把它计入 documentElement.scrollHeight，导致 iframe 永远比内容高出一截黑底 */
+      const h=d.body.scrollHeight+8;
+      if(Math.abs(h-lastH)>4){lastH=h;frame.style.height=h+"px";}
+    }
+  }catch(e){}};
+  let tries=0;
+  const timer=setInterval(()=>{fit();if(++tries>50)clearInterval(timer);},400);
+  frame.addEventListener("load",()=>{fit();setTimeout(fit,800);setTimeout(fit,2500);});
+}
+
+async function loadLive(){
+  const btn=document.getElementById("metaRefresh");
+  if(btn) btn.classList.add("spin");
+  document.getElementById("bannerBad").style.display="none";
+  try{
+    const r=await fetch(API_BASE+"diagnose",{cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    render(await r.json());
+  }catch(e){
+    showUnavailable("接口暂时连不上（"+e.message+"）");
+  }finally{
+    if(btn) btn.classList.remove("spin");
+  }
+}
+
+loadLive();
+</script>
+</body>
+</html>

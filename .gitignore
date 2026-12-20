@@ -1,0 +1,35 @@
+# 依赖与虚拟环境
+venv/
+.venv/
+env/
+node_modules/
+
+# 缓存与生成物
+__pycache__/
+*.pyc
+*.pyo
+.cache/
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+*.log
+log.txt
+*.tmp
+*.bak
+*.bak.*
+
+# 本地配置与密钥（永不入库）
+.env
+.env.*
+*.env
+mirror.env
+secrets.json
+*.pem
+*.key
+*.p12
+
+# 部署产物
+.deploy/
+dist/
+build/
